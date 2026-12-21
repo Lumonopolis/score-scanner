@@ -1,0 +1,13 @@
+gradio>=5,<7
+music21>=9
+verovio>=4
+pymupdf>=1.24
+pytesseract>=0.3.10
+pyphen>=0.14
+pretty_midi>=0.2.10
+lxml>=5
+numpy
+opencv-python-headless
+pillow
+pytest
+onnxruntime>=1.18

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score player</title><link rel="stylesheet" href="player.css">
+<style>body{margin:0;padding:12px;background:#fff;font-family:system-ui}.bar{margin:0 0 10px}</style></head>
+<body>
+<div class="bar"><label>Open a MusicXML file (stays in your browser): <input id="file" type="file" accept=".musicxml,.xml"></label></div>
+<div id="player"></div>
+<script type="module">
+  import { mount } from "./player.js";
+  const p = mount(document.getElementById("player"));
+  document.getElementById("file").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    p.update(await f.text(), f.name + " loaded");
+  });
+  const q = new URL(location.href).searchParams, mu = q.get("message");
+  if (mu) fetch(mu).then(r => r.text()).then(t => p.handleMessage(t));
+  const u = q.get("xml");
+  if (u) fetch(u).then(r => r.text()).then(t => p.update(t, "loaded " + u));
+</script></body></html>

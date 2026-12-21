@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+/app/score/envs/
+/app/score/third_party/
+/app/score/tests/ui/screenshots/
+out/

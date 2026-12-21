@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body { margin: 0; font: 14px sans-serif; } #hf { background: #f3f4f6; border-bottom: 1px solid #ddd; } iframe { display: block; width: 100%; border: 0; overflow: hidden; }</style></head>
+<body><div id="hf">Space header</div>
+<iframe id="iFrameResizer0" class="space-iframe" scrolling="no" allow="autoplay; clipboard-write; web-share; microphone; camera"
+  sandbox="allow-downloads allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>
+<script src="iframeResizer.min.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById("hf").style.height = (q.get("header") || "150") + "px";
+  const f = document.getElementById("iFrameResizer0"); f.src = q.get("app");
+  window.__resized = []; iFrameResize({ checkOrigin: false, heightCalculationMethod: "lowestElement", onResized: (d) => window.__resized.push([d.type, Math.round(d.height), Math.round(performance.now())]) }, f);   // what huggingface.co/spaces/<id> sends (captured init message)
+</script></body></html>

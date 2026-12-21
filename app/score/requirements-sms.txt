@@ -1,0 +1,10 @@
+# Environment of the sheet-music-scanner reader (SMS_PYTHON; scorescan/sms_worker.py runs in it). Python 3.12.
+# The reader is MIT (code and weights: gregology/sheet-music-scanner v1.0); the weights are downloaded from Hugging Face on first use
+# at the commit pinned in scorescan/pins.py, unless SMS_MODEL_DIR points to a local copy (config.json, vocabulary.json, reader.safetensors, finder.safetensors).
+sheet-model @ git+https://github.com/gregology/sheet-music-scanner-model@bb89bff912c247b63d9a1a8e12d7cc21deb051a4
+torch>=2.6
+numpy>=2.0
+opencv-python-headless>=4.10
+huggingface-hub>=0.26
+safetensors>=0.4
+rapidfuzz>=3.10

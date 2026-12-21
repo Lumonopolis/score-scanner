@@ -1,0 +1,227 @@
+{
+ "name": "fix-mobile",
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "mobile": true,
+ "steps": [
+  {
+   "do": "goto",
+   "url": "{base}",
+   "wait_for": "#score-file"
+  },
+  {
+   "do": "upload",
+   "selector": "#score-file input[type=file]",
+   "file": "tests/data/satb/bcb1922-018-hail-jesu-christ.jpg"
+  },
+  {
+   "do": "click",
+   "selector": "#go-btn",
+   "mark": true
+  },
+  {
+   "do": "wait_stage",
+   "stage": "page",
+   "max_seconds": 60
+  },
+  {
+   "do": "wait_stage",
+   "stage": "final",
+   "max_seconds": 90
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().flagged.length >= 1 && scorePlayer.debug().sources.matched === scorePlayer.debug().bars",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "wait",
+   "ms": 800
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().flagged.includes(3)",
+   "equals": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-legend",
+   "contains": "to check in Soprano"
+  },
+  {
+   "do": "screenshot",
+   "name": "01-tinted-bar"
+  },
+  {
+   "do": "tap_center",
+   "selector": ".sp-doubtbox[data-bar='3']"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-sheet",
+   "visible": true
+  },
+  {
+   "do": "eval",
+   "js": "!!scorePlayer.lastCrop && scorePlayer.lastCrop.bar === 3 && scorePlayer.lastCrop.key === 'p1s0' && scorePlayer.lastCrop.w >= 200",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-sheet-title",
+   "contains": "Bar 3"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-note-text",
+   "contains": "Compare it with your copy"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-sheet button"
+  },
+  {
+   "do": "screenshot",
+   "name": "02-bar-and-page"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-up"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().ops === 1 && scorePlayer.debug().playing",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "screenshot",
+   "name": "03-pitch-fixed-playing"
+  },
+  {
+   "do": "eval",
+   "js": "!scorePlayer.debug().playing",
+   "wait": true,
+   "timeout_ms": 20000
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-len[data-q='1']"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().ops === 2",
+   "wait": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-fill",
+   "contains": "short by"
+  },
+  {
+   "do": "screenshot",
+   "name": "04-length-fixed-bar-short"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-addrest"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().ops === 3",
+   "wait": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-fill",
+   "contains": "adds up"
+  },
+  {
+   "do": "screenshot",
+   "name": "05-bar-adds-up"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-sheet-undo"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().ops === 2",
+   "wait": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-fill",
+   "contains": "short by"
+  },
+  {
+   "do": "screenshot",
+   "name": "06-undone"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-check-bar"
+  },
+  {
+   "do": "tap_while",
+   "selector": ".sp-check-bar",
+   "while": "scorePlayer.debug().flagged.length > 0 && !document.querySelector('.sp-sheet').hidden"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().flagged.length === 0 && document.querySelectorAll('.sp-doubtbox').length === 0",
+   "wait": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-legend",
+   "contains": "No bars left to check"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-sheet",
+   "visible": false
+  },
+  {
+   "do": "screenshot",
+   "name": "07-checked"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-morebtn"
+  },
+  {
+   "do": "tap_center",
+   "selector": ".sp-dl-xml"
+  },
+  {
+   "do": "download",
+   "selector": ".sp-dl-xml",
+   "save": "fixed.musicxml",
+   "min_bytes": 3000,
+   "magic": "<?xml",
+   "notes": [
+    {
+     "part": 0,
+     "measure": 3,
+     "index": 0,
+     "step": "E",
+     "octave": 5,
+     "quarters": 1
+    },
+    {
+     "part": 0,
+     "measure": 3,
+     "index": 1,
+     "step": "E",
+     "octave": 5,
+     "quarters": 2
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,404 @@
+{
+ "name": "desktop",
+ "viewport": {
+  "width": 1280,
+  "height": 800
+ },
+ "steps": [
+  {
+   "do": "goto",
+   "url": "{base}",
+   "wait_for": "#score-file"
+  },
+  {
+   "do": "wait_text",
+   "selector": "#score-player-root .sp-status",
+   "contains": "Choose a photo",
+   "timeout_ms": 30000
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  },
+  {
+   "do": "expect_text",
+   "selector": "#privacy",
+   "contains": "within 35 minutes"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "footer",
+   "visible": false
+  },
+  {
+   "do": "expect_attr",
+   "selector": "input[type=file][data-testid$='-upload-button']",
+   "attr": "capture",
+   "equals": "environment"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".ss-sample >> nth=1",
+   "contains": "Hail! Jesu Christ"
+  },
+  {
+   "do": "expect_inside",
+   "selector": ".ss-hero, .ss-sample, .ss-foot"
+  },
+  {
+   "do": "screenshot",
+   "name": "01-start"
+  },
+  {
+   "do": "upload",
+   "selector": "#score-file input[type=file]",
+   "file": "tests/data/satb/bcb1922-018-hail-jesu-christ.jpg"
+  },
+  {
+   "do": "click",
+   "selector": "#go-btn",
+   "mark": true
+  },
+  {
+   "do": "wait_stage",
+   "stage": "partial",
+   "max_seconds": 30
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().parts.length >= 2",
+   "wait": true
+  },
+  {
+   "do": "eval",
+   "js": "!document.querySelector('.sp-bar').hidden",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "wait",
+   "ms": 1500
+  },
+  {
+   "do": "screenshot",
+   "name": "02-first-system"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-play"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().playing",
+   "wait": true,
+   "timeout_ms": 10000
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().rms > 0.004",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "wait_stage",
+   "stage": "final",
+   "timeout_ms": 180000
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().view",
+   "equals": "full"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().playing",
+   "equals": true
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-bar button, .sp-bar select"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-bar button.sp-play",
+   "min_w": 48,
+   "min_h": 48
+  },
+  {
+   "do": "eval",
+   "js": "document.querySelector('.sp-mix').open",
+   "equals": false
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-up"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-up"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-up"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-down"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().scale",
+   "equals": 1.2
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-tempo-pct",
+   "contains": "120%"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-up"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-up"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-up"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().scrolls > 0",
+   "wait": true,
+   "timeout_ms": 60000
+  },
+  {
+   "do": "eval",
+   "js": "(() => { const c = document.querySelector('.sp-cursor').getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight - scorePlayer.debug().barH + 4; })()",
+   "wait": true,
+   "timeout_ms": 20000
+  },
+  {
+   "do": "screenshot",
+   "name": "03-playing-followed"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-play"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-voice[data-part=Alto]"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-hear [data-preset=only]"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().parts.map(p => p.gain > 0).join()",
+   "equals": "false,true,false,false"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-hear [data-preset=loud]"
+  },
+  {
+   "do": "eval",
+   "js": "(() => { const g = Object.fromEntries(scorePlayer.debug().parts.map(p => [p.name, p.gain])); return g.Alto > 2 * g.Soprano && g.Soprano > 0; })()",
+   "equals": true
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-hear [data-preset=equal]"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-mix > summary"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-part[data-part=Tenor] .sp-mute"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().parts.map(p => p.gain > 0).join()",
+   "equals": "true,true,false,true"
+  },
+  {
+   "do": "screenshot",
+   "name": "04-my-part-balance"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-part[data-part=Tenor] .sp-mute"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-mix button, .sp-mix summary"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-mix > summary"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-practice button, .sp-practice input[type=number], .sp-practice label"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-select"
+  },
+  {
+   "do": "tap_bar",
+   "bar": 3
+  },
+  {
+   "do": "tap_bar",
+   "bar": 4
+  },
+  {
+   "do": "eval",
+   "js": "(() => { const d = scorePlayer.debug(); return d.loop.on && d.loop.a === 3 && d.loop.b === 4; })()",
+   "wait": true
+  },
+  {
+   "do": "screenshot",
+   "name": "05-loop"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().doubtBoxes >= 1",
+   "equals": true
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-play"
+  },
+  {
+   "do": "tap_center",
+   "selector": ".sp-doubtbox"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-sheet",
+   "visible": false
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-toast",
+   "contains": "Pause, then tap"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-play"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().playing",
+   "equals": false
+  },
+  {
+   "do": "tap_center",
+   "selector": ".sp-doubtbox"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-note",
+   "visible": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-note-text",
+   "contains": "A note in this bar may be misread"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-note-text",
+   "contains": "Compare it with your copy"
+  },
+  {
+   "do": "screenshot",
+   "name": "06-flagged-bar"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().omitMarks >= 1",
+   "equals": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-omit",
+   "contains": "words left out"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-sheet-close"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-sheet-close"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-note",
+   "visible": false
+  },
+  {
+   "do": "eval",
+   "js": "(() => { if (scorePlayer.debug().playing) document.querySelector('.sp-play').click(); return scorePlayer.debug().playing; })()",
+   "equals": false
+  },
+  {
+   "do": "tap_center",
+   "selector": ".sp-checks > summary"
+  },
+  {
+   "do": "wait_text",
+   "selector": ".sp-checks-body",
+   "contains": "choir score with Soprano, Alto, Tenor, Bass",
+   "timeout_ms": 60000
+  },
+  {
+   "do": "screenshot",
+   "name": "07-confidence"
+  },
+  {
+   "do": "download",
+   "selector": ".sp-dl-xml",
+   "save": "score.musicxml",
+   "min_bytes": 10000,
+   "magic": "<?xml",
+   "expect_part_names": [
+    "Soprano",
+    "Alto",
+    "Tenor",
+    "Bass"
+   ]
+  },
+  {
+   "do": "download",
+   "selector": ".sp-dl-mid",
+   "save": "score.mid",
+   "min_bytes": 500,
+   "magic": "MThd"
+  },
+  {
+   "do": "download",
+   "selector": ".sp-dl-mp3",
+   "save": "score.mp3",
+   "min_bytes": 50000,
+   "timeout_ms": 120000
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  },
+  {
+   "do": "screenshot",
+   "name": "08-end"
+  }
+ ]
+}

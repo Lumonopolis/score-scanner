@@ -1,0 +1,20 @@
+# The versions the hosted build was checked with (its start-up log prints them); move a pin only after the checks in RUN.md pass.
+gradio==6.32.0
+spaces==0.52.1
+torch==2.13.0
+torchvision==0.28.0
+scipy==1.18.1
+huggingface_hub==1.16.1
+music21==10.5.2
+pymupdf==2.3
+pytesseract==0.3.13
+pyphen==0.19.0
+pretty_midi==0.2.11.post0
+lxml==6.2.1
+numpy==2.5.4
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+onnxruntime==1.32.0
+sheet-model @ git+https://github.com/gregology/sheet-music-scanner-model@bb89bff912c247b63d9a1a8e12d7cc21deb051a4
+safetensors==0.8.0
+rapidfuzz==4.0.1

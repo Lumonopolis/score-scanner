@@ -1,0 +1,2 @@
+homr==0.7.1
+onnxruntime

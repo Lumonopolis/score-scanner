@@ -1,0 +1,364 @@
+{
+ "name": "singer-mobile",
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "mobile": true,
+ "steps": [
+  {
+   "do": "goto",
+   "url": "{base}",
+   "wait_for": "#ss-header"
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".ss-hero h1",
+   "contains": "Practice your part"
+  },
+  {
+   "do": "expect_text",
+   "selector": "#privacy",
+   "contains": "within 35 minutes"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".ss-sample >> nth=0",
+   "contains": "All my heart this night rejoices"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".ss-sample >> nth=1",
+   "contains": "Hail! Jesu Christ"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".ss-cam",
+   "visible": true
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#go-btn",
+   "visible": false
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#score-player-root",
+   "visible": false
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".ss-pick, .ss-sample, .ss-cam"
+  },
+  {
+   "do": "expect_inside",
+   "selector": ".ss-head, .ss-hero, .ss-drop, .ss-sample, .ss-foot"
+  },
+  {
+   "do": "screenshot",
+   "name": "01-landing"
+  },
+  {
+   "do": "eval",
+   "js": "(() => { const h = window.__sp.handleMessage.bind(window.__sp); window.__raw = []; window.__sp.handleMessage = (m) => { window.__raw.push(JSON.parse(m).kind); return h(m); }; return true; })()",
+   "equals": true
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-sample >> nth=0"
+  },
+  {
+   "do": "eval",
+   "js": "window.__raw.includes('status')",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-new"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#landing",
+   "visible": true
+  },
+  {
+   "do": "wait",
+   "ms": 8000
+  },
+  {
+   "do": "eval",
+   "js": "document.getElementById('ss-shell').classList.contains('ss-score')",
+   "equals": false
+  },
+  {
+   "do": "eval",
+   "js": "window.__raw.includes('final')",
+   "equals": false
+  },
+  {
+   "do": "mark"
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-sample >> nth=1"
+  },
+  {
+   "do": "eval",
+   "js": "document.getElementById('ss-shell').classList.contains('ss-score')",
+   "wait": true
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#landing",
+   "visible": false
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".ss-new",
+   "visible": true
+  },
+  {
+   "do": "screenshot",
+   "name": "02-reading"
+  },
+  {
+   "do": "wait_stage",
+   "stage": "final",
+   "timeout_ms": 180000
+  },
+  {
+   "do": "wait",
+   "ms": 1200
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().view",
+   "equals": "part"
+  },
+  {
+   "do": "eval",
+   "js": "[...document.querySelectorAll('.sp-score g.system')].every((s) => new Set([...s.querySelectorAll('g.staff')].map((g) => g.getAttribute('data-n'))).size === 1)",
+   "equals": true
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-bar-row button, .sp-toolbar button, .sp-hear-box"
+  },
+  {
+   "do": "expect_inside",
+   "selector": ".sp-toolbar button, .sp-hear-box, .sp-bar-row > *, .sp-legend"
+  },
+  {
+   "do": "screenshot",
+   "name": "03-loaded"
+  },
+  {
+   "do": "eval",
+   "js": "location.hash.startsWith('#score=')",
+   "wait": true,
+   "timeout_ms": 8000
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-share"
+  },
+  {
+   "do": "eval",
+   "js": "(scorePlayer.lastShareUrl || '').includes('#score=')",
+   "wait": true,
+   "timeout_ms": 8000
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-voice[data-part=Alto]"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.myPart + ' ' + scorePlayer.debug().view",
+   "equals": "Alto part"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.root.dataset.preset",
+   "equals": "loud"
+  },
+  {
+   "do": "select",
+   "selector": ".sp-hear-sel",
+   "value": "loud"
+  },
+  {
+   "do": "eval",
+   "js": "(() => { const g = Object.fromEntries(scorePlayer.debug().parts.map(p => [p.name, p.gain])); return g.Alto > 2 * g.Soprano && g.Soprano > 0; })()",
+   "equals": true
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-play"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().playing",
+   "wait": true,
+   "timeout_ms": 10000
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().rms > 0.004",
+   "wait": true,
+   "timeout_ms": 15000
+  },
+  {
+   "do": "eval",
+   "js": "document.querySelectorAll('.sp-score .sp-on').length > 0 && !document.querySelector('.sp-cursor').hidden",
+   "wait": true,
+   "timeout_ms": 8000
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-tempo-down"
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-tempo-pct",
+   "contains": "90%"
+  },
+  {
+   "do": "screenshot",
+   "name": "04-playing"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-play"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().playing",
+   "equals": false
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-full"
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.debug().view",
+   "equals": "full"
+  },
+  {
+   "do": "eval",
+   "js": "[...document.querySelectorAll('.sp-score g.system')].every((s) => new Set([...s.querySelectorAll('g.staff')].map((g) => g.getAttribute('data-n'))).size === 4) && [...document.querySelectorAll('.sp-score g.staff:not(.sp-dim)')].map((g) => g.getAttribute('data-n')).every((n) => n === '2')",
+   "equals": true
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  },
+  {
+   "do": "screenshot",
+   "name": "05-other-view"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-full"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-morebtn"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-more",
+   "visible": true
+  },
+  {
+   "do": "expect_min_size",
+   "selector": ".sp-more button:not(.sp-linkbtn), .sp-more select, .sp-more summary"
+  },
+  {
+   "do": "expect_inside",
+   "selector": ".sp-more button, .sp-more select, .sp-more summary"
+  },
+  {
+   "do": "screenshot",
+   "name": "06-practice"
+  },
+  {
+   "do": "tap_center",
+   "selector": ".sp-checks > summary"
+  },
+  {
+   "do": "wait_text",
+   "selector": ".sp-checks-body",
+   "contains": "choir score with Soprano, Alto, Tenor, Bass"
+  },
+  {
+   "do": "download",
+   "selector": ".sp-dl-xml",
+   "save": "score.musicxml",
+   "min_bytes": 10000,
+   "magic": "<?xml",
+   "expect_part_names": [
+    "Soprano",
+    "Alto",
+    "Tenor",
+    "Bass"
+   ]
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-more-close"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-more",
+   "visible": false
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-new"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#landing",
+   "visible": true
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".ss-back",
+   "visible": true
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-bar",
+   "visible": false
+  },
+  {
+   "do": "screenshot",
+   "name": "07-start-again"
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-back"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#landing",
+   "visible": false
+  },
+  {
+   "do": "eval",
+   "js": "scorePlayer.myPart",
+   "equals": "Alto"
+  },
+  {
+   "do": "expect_no_horizontal_scroll"
+  }
+ ]
+}

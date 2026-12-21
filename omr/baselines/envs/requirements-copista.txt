@@ -1,0 +1,6 @@
+torch
+torchvision
+huggingface_hub
+numpy
+scipy
+opencv-python

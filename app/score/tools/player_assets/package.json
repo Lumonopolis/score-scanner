@@ -1,0 +1,12 @@
+{
+  "name": "scorescan-player-assets",
+  "private": true,
+  "description": "Build-time tools for static/score_player/vendor (not part of the running app)",
+  "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "esbuild": "0.28.2",
+    "spessasynth_core": "4.4.12",
+    "spessasynth_lib": "4.4.10",
+    "verovio": "6.4.1"
+  }
+}

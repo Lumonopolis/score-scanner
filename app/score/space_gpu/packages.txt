@@ -1,0 +1,8 @@
+tesseract-ocr
+tesseract-ocr-deu
+tesseract-ocr-fra
+tesseract-ocr-eng
+tesseract-ocr-fin
+libgl1
+git
+tesseract-ocr-lat

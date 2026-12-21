@@ -1,0 +1,10 @@
+fluidsynth
+fluid-soundfont-gm
+ffmpeg
+tesseract-ocr
+tesseract-ocr-deu
+tesseract-ocr-fra
+tesseract-ocr-eng
+tesseract-ocr-fin
+tesseract-ocr-lat
+libgl1
