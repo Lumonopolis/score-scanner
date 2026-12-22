@@ -60,7 +60,7 @@ Audiveris: their published outputs through the same scorer.
 | Phone photo | 271 | 73.8% | 98.78% | 99.61% | 92.0% |
 | **All test lines** | **813** | **84.0%** | **98.87%** | **99.60%** | **93.6%** |
 
-Lines below `p_line < 0.71` are hidden and marked `"words left out"`. Individual low-confidence syllables (1.8% of shown syllables) are tinted.
+Lines below `p_line < 0.71` are hidden. Individual low-confidence syllables (1.8% of shown syllables) are tinted.
 
 ## 4. Known limits
 
