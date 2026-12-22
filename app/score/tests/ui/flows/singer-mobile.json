@@ -228,7 +228,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-tempo-pct",
-   "contains": "90%"
+   "contains": "0.9×"
   },
   {
    "do": "screenshot",

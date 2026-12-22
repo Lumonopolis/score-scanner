@@ -95,12 +95,12 @@ def keep_minutes() -> int:
 
 def privacy_text(where: str | None = None) -> str:
     where = where or where_running()
-    gone = f"is not passed on, and the server deletes it within {keep_minutes()} minutes."
+    gone = f"; deleted within {keep_minutes()} minutes."
     if where == "space":
-        return "Your file goes to this server, " + gone
+        return "Files go only to this server" + gone
     if where == "server":
-        return "Your file goes to the server this page comes from, " + gone
-    return f"Read on this computer; nothing is sent elsewhere. Temporary files are deleted within {keep_minutes()} minutes."
+        return "Files go only to the server this page comes from" + gone
+    return "Files stay on this computer" + gone
 
 
 def sweep_results(now: float | None = None, age: float | None = None) -> list[str]:
@@ -241,8 +241,8 @@ def run_scan(file, backend, cross, use_lyrics, lang_label, layout_label, prev_di
                 res = ev.result
                 CROSS_JOBS[str(out)] = (res, scan_id)
                 note = {
-                    "good": "Ready.", "caution": "Ready. Check tinted bars.",
-                    "low": "Low confidence. Check against your copy."}.get(res.confidence.level, "Ready.")
+                    "good": "", "caution": "",
+                    "low": "Low confidence: check against your copy."}.get(res.confidence.level, "")
                 if rec.seconds.get("cpu_fallback_work"):
                     note += " GPU busy; ran on CPU."
                 checks = res.confidence.as_dict()
@@ -304,11 +304,14 @@ ICONS = {
     "mark": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h18M3 11h18M3 15h18"/><path d="M15 5v12.5" stroke-width="2.2"/><ellipse cx="12.4" cy="17.6" rx="3" ry="2.2" transform="rotate(-20 12.4 17.6)" fill="currentColor" stroke="none"/></svg>',
     "camera": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     "file": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>',
+    "share": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M6 11.5v8h12v-8"/></svg>',
+    "plus": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5H6.5v17h11V7.5z"/><path d="M13.5 3.5v4h4M12 11v6M9 14h6"/></svg>',
+    "back": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg>',
     "lock": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
 }
 
 HEADER_HTML = f"""<header class="ss-head"><button type="button" class="ss-brand" aria-label="Score Scanner, start screen">{ICONS['mark']}<span>Score Scanner</span></button>
-<span class="ss-head-actions"><button type="button" class="ss-hbtn ss-back">Back to score</button><button type="button" class="ss-hbtn ss-share">Share</button><button type="button" class="ss-hbtn ss-new">New scan</button></span></header>"""
+<span class="ss-head-actions"><button type="button" class="ss-hbtn ss-back" aria-label="Back to the score" title="Back to the score">{ICONS['back']}<span>Score</span></button><button type="button" class="ss-hbtn ss-ibtn ss-share" aria-label="Share a practice link" title="Share a practice link">{ICONS['share']}</button><button type="button" class="ss-hbtn ss-ibtn ss-new" aria-label="New scan" title="New scan">{ICONS['plus']}</button></span></header>"""
 
 HEADER_JS = """
 const shell = () => document.getElementById('ss-shell');
@@ -322,11 +325,7 @@ element.querySelector('.ss-back').addEventListener('click', () => { window.__sp?
 
 HERO_HTML = f"""<div class="ss-hero">
 <h1>Practice your part from a photo of the score</h1>
-<p class="ss-lead">Photograph a choir score or open a PDF. Then hear each part, slow it down, and loop the hard bars.</p>
-<div class="ss-drop" role="group" aria-label="Your score">
-  <span class="ss-drop-ico">{ICONS['file']}</span>
-  <p class="ss-drop-title"><span class="ss-only-touch">Photograph each page, or choose a PDF</span><span class="ss-only-mouse">Drop photos or a PDF here</span></p>
-  <p class="ss-drop-more">Add more pages before you read</p>
+<div class="ss-drop" role="group" aria-label="Your score: photos of each page, or a PDF (drop them here)">
   <div class="ss-drop-actions">
     <button type="button" class="ss-btn ss-btn-primary ss-cam">{ICONS['camera']}<span class="ss-when-empty">Take photo</span><span class="ss-when-files">Add photo</span></button>
     <button type="button" class="ss-btn ss-pick">{ICONS['file']}<span class="ss-when-empty">Choose files</span><span class="ss-when-files">Add files</span></button>
@@ -353,7 +352,7 @@ zone.addEventListener('drop', (e) => {
 """
 
 FOOT_HTML = f"""<div class="ss-foot"><p id="privacy" class="ss-privacy">{ICONS['lock']}<span>{{privacy}}</span></p>
-<button type="button" class="ss-link ss-open">Open a MusicXML file instead</button></div>"""
+<button type="button" class="ss-link ss-open">Open MusicXML</button></div>"""
 
 FOOT_JS = """element.querySelector('.ss-open').addEventListener('click', () => window.__sp?.pickFile());"""
 
@@ -376,35 +375,35 @@ footer, .built-with, .show-api, .settings, #footer { display: none !important; }
 .ss-brand svg { color: #1f4fd8; }
 .ss-hbtn { display: none; height: 40px; padding: 0 16px; border: 1px solid #cdd1d8; border-radius: 20px; background: #fff; color: #16191d; font: 600 14.5px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
 .ss-hbtn:hover { border-color: #464d57; background: #fff !important; color: #16191d; }
+.ss-hbtn svg { width: 20px; height: 20px; flex: none; }
+.ss-back { gap: 2px; padding: 0 14px 0 8px !important; }
+.ss-ibtn { width: 40px; padding: 0 !important; justify-content: center; }
 #ss-shell.ss-score .ss-new, #ss-shell.ss-score .ss-share, #ss-shell.ss-has-score:not(.ss-score) .ss-back { display: inline-flex; align-items: center; }
 .ss-head-actions { display: flex; gap: 8px; }
 #ss-shell:not(.ss-score) .ss-head { max-width: 600px; }
 /* start screen */
 #landing { max-width: 600px; margin: 0 auto !important; padding: 4px 16px 56px !important; gap: 14px !important; }
 #ss-shell.ss-score #landing { display: none !important; }
-.ss-hero h1 { text-wrap: balance; margin: 20px 0 10px; font: 700 clamp(26px, 6.4vw, 34px)/1.15 ui-sans-serif, system-ui, -apple-system, sans-serif; letter-spacing: -.02em; color: #16191d; }
-.ss-lead { margin: 0 0 22px; font-size: 16.5px; line-height: 1.5; color: #464d57; }
-.ss-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 20px 26px; text-align: center; background: #fff; border: 1.5px dashed #c3c9d2; border-radius: 18px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.ss-hero h1 { text-wrap: balance; margin: 20px 0 18px; font: 700 clamp(26px, 6.4vw, 34px)/1.15 ui-sans-serif, system-ui, -apple-system, sans-serif; letter-spacing: -.02em; color: #16191d; }
+.ss-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; text-align: center; background: #fff; border: 1.5px dashed #c3c9d2; border-radius: 18px; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .ss-drop:hover, .ss-drop.ss-over { border-color: #1f4fd8; background: #f7f9ff; }
-.ss-drop-ico { display: inline-flex; width: 48px; height: 48px; align-items: center; justify-content: center; border-radius: 14px; background: #e7edfc; color: #1f4fd8; margin-bottom: 6px; }
-.ss-drop-title { margin: 0; font-weight: 650; font-size: 17px; color: #16191d; text-wrap: balance; }
-.ss-drop-more { display: none; margin: 0; font-size: 14.5px; color: #6a717c; }
-.ss-drop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.ss-drop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .ss-btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 1px solid #cdd1d8; border-radius: 12px; background: #fff; color: #16191d; font: 600 16px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; cursor: pointer; }
 .ss-btn:hover { border-color: #464d57; background: #fff !important; color: #16191d; }
 .ss-btn-primary { background: #1f4fd8; border-color: #1f4fd8; color: #fff; }
 .ss-btn-primary:hover { background: #1a43b8 !important; border-color: #1a43b8; color: #fff; }
 .ss-btn svg { width: 20px; height: 20px; }
-.ss-only-touch, .ss-cam { display: none !important; }
+.ss-cam { display: none !important; }
 @media (hover: none) and (pointer: coarse) {
-  .ss-only-touch { display: inline !important; } .ss-only-mouse { display: none !important; } .ss-cam { display: inline-flex !important; }
+  .ss-cam { display: inline-flex !important; }
+  #landing:not(:has(#score-file .icon-mode)) .ss-drop { border: 0; padding: 0; background: transparent; }
+  .ss-drop-actions { width: 100%; flex-wrap: nowrap; }
+  .ss-drop-actions .ss-btn { flex: 1 1 0; justify-content: center; padding: 0 12px; }
   .ss-drop { cursor: default; }
 }
 /* the pages chosen so far: Gradio's file list, shown once there is something in it */
 #score-file:not(:has(.icon-mode)) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; padding: 0 !important; }
 #landing:has(#score-file .icon-mode) .ss-drop { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 12px 14px; border-style: solid; border-color: #e3e5e9; text-align: left; cursor: default; }
-#landing:has(#score-file .icon-mode) .ss-drop-ico, #landing:has(#score-file .icon-mode) .ss-drop-title { display: none !important; }
-#landing:has(#score-file .icon-mode) .ss-drop-more { display: block; }
 #landing:has(#score-file .icon-mode) .ss-drop-actions { margin: 0; gap: 8px; }
 #landing:has(#score-file .icon-mode) .ss-btn { height: 44px; padding: 0 14px; font-size: 15px; }
 #landing:has(#score-file .icon-mode) .ss-btn-primary { background: #fff !important; color: #16191d; border-color: #cdd1d8; }
@@ -440,7 +439,6 @@ footer, .built-with, .show-api, .settings, #footer { display: none !important; }
 #player-host .sp { max-width: 1240px; margin: 0 auto; }
 @media (min-width: 720px) { #player-host .sp { padding: 0 16px; } }
 @media (max-width: 719.98px) {
-  .ss-drop { padding: 26px 16px 22px; }
   .ss-head { height: 52px; padding: 0 12px; }
   .ss-head-actions { gap: 6px; }
   .ss-hbtn { padding: 0 13px; }
@@ -525,11 +523,10 @@ def build() -> gr.Blocks:
                 samples = []
                 if SAMPLES:
                     with gr.Column(elem_id="ss-samples"):
-                        gr.HTML('<p class="ss-label">No score at hand? Try a sample</p>', padding=False)
+                        gr.HTML('<p class="ss-label">Try a sample</p>', padding=False)
                         samples = [(gr.Button(title, elem_classes=["ss-sample"], variant="secondary"), path) for path, title in SAMPLES]
-                with gr.Accordion("Scan options", open=False, elem_id="ss-options"):
-                    layout_dd = gr.Dropdown(list(LAYOUTS), value="Detect automatically", label="Layout",
-                                            info="Closed two-staff scores are split into four voices.")
+                with gr.Accordion("Layout and lyrics", open=False, elem_id="ss-options"):
+                    layout_dd = gr.Dropdown(list(LAYOUTS), value="Detect automatically", label="Layout")
                     use_lyrics = gr.Checkbox(True, label="Read lyrics")
                     lang = gr.Dropdown(list(LANGS), value="German + English + French", label="Lyric language")
                 gr.HTML(FOOT_HTML.replace("{privacy}", privacy_text()), js_on_load=FOOT_JS, padding=False)

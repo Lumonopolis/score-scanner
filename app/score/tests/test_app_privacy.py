@@ -18,15 +18,15 @@ def test_text_local_vs_hosted(monkeypatch):
     for k in ("SPACE_ID", "SPACE_HOST", "SCORESCAN_HOSTED", "GRADIO_SERVER_NAME"):
         monkeypatch.delenv(k, raising=False)
     assert app.where_running() == "local"
-    assert "on this computer" in app.privacy_text() and "within 35 minutes" in app.privacy_text()
+    assert "stay on this computer" in app.privacy_text() and "within 35 minutes" in app.privacy_text()
     monkeypatch.setenv("SPACE_ID", "someone/score")
     assert app.where_running() == "space"
     t = app.privacy_text()
-    assert "goes to this server" in t and "not passed on" in t and "on this computer" not in t
-    assert "deletes it" in t and "within 35 minutes" in t
+    assert "only to this server" in t and "on this computer" not in t
+    assert "deleted within 35 minutes" in t
     monkeypatch.delenv("SPACE_ID")
     monkeypatch.setenv("GRADIO_SERVER_NAME", "0.0.0.0")
-    assert app.where_running() == "server" and "goes to the server this page comes from" in app.privacy_text()
+    assert app.where_running() == "server" and "only to the server this page comes from" in app.privacy_text()
     assert "on this computer" not in app.privacy_text()
 
 

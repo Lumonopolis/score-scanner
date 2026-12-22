@@ -226,7 +226,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-tempo-pct",
-   "contains": "90%"
+   "contains": "0.9×"
   },
   {
    "do": "screenshot",
@@ -267,6 +267,10 @@
    "selector": ".sp-full"
   },
   {
+   "do": "tap",
+   "selector": ".sp-morebtn"
+  },
+  {
    "do": "expect_visible",
    "selector": ".sp-more",
    "visible": true
@@ -274,7 +278,7 @@
   {
    "do": "expect_visible",
    "selector": ".sp-morebtn",
-   "visible": false
+   "visible": true
   },
   {
    "do": "expect_min_size",

@@ -47,9 +47,9 @@
    "equals": true
   },
   {
-   "do": "expect_text",
-   "selector": ".sp-legend",
-   "contains": "to check in Soprano"
+   "do": "eval",
+   "js": "+scorePlayer.root.dataset.toCheck >= 1",
+   "equals": true
   },
   {
    "do": "screenshot",
@@ -74,6 +74,10 @@
    "do": "expect_text",
    "selector": ".sp-sheet-title",
    "contains": "Bar 3"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-why"
   },
   {
    "do": "expect_text",
@@ -118,9 +122,10 @@
    "wait": true
   },
   {
-   "do": "expect_text",
+   "do": "expect_attr",
    "selector": ".sp-fill",
-   "contains": "short by"
+   "attr": "data-ok",
+   "equals": "false"
   },
   {
    "do": "screenshot",
@@ -136,9 +141,10 @@
    "wait": true
   },
   {
-   "do": "expect_text",
+   "do": "expect_attr",
    "selector": ".sp-fill",
-   "contains": "adds up"
+   "attr": "data-ok",
+   "equals": "true"
   },
   {
    "do": "screenshot",
@@ -154,9 +160,10 @@
    "wait": true
   },
   {
-   "do": "expect_text",
+   "do": "expect_attr",
    "selector": ".sp-fill",
-   "contains": "short by"
+   "attr": "data-ok",
+   "equals": "false"
   },
   {
    "do": "screenshot",
@@ -177,9 +184,9 @@
    "wait": true
   },
   {
-   "do": "expect_text",
-   "selector": ".sp-legend",
-   "contains": "No bars left to check"
+   "do": "eval",
+   "js": "scorePlayer.root.dataset.toCheck === '0'",
+   "equals": true
   },
   {
    "do": "expect_visible",

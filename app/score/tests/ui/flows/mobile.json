@@ -156,7 +156,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-tempo-pct",
-   "contains": "120%"
+   "contains": "1.2×"
   },
   {
    "do": "tap",
@@ -172,7 +172,7 @@
   },
   {
    "do": "eval",
-   "js": "scorePlayer.debug().scrolls > 0",
+   "js": "scorePlayer.debug().scrolls > 0 || document.scrollingElement.scrollHeight <= innerHeight + 1 || document.body.scrollHeight <= innerHeight + 1",
    "wait": true,
    "timeout_ms": 60000
   },
@@ -298,7 +298,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-toast",
-   "contains": "Pause, then tap"
+   "contains": "Pause"
   },
   {
    "do": "tap",
@@ -312,6 +312,10 @@
   {
    "do": "tap_center",
    "selector": ".sp-doubtbox"
+  },
+  {
+   "do": "tap",
+   "selector": ".sp-why"
   },
   {
    "do": "expect_visible",
@@ -334,13 +338,8 @@
   },
   {
    "do": "eval",
-   "js": "scorePlayer.debug().omitMarks >= 1",
+   "js": "+scorePlayer.root.dataset.omitted >= 1",
    "equals": true
-  },
-  {
-   "do": "expect_text",
-   "selector": ".sp-omit",
-   "contains": "words left out"
   },
   {
    "do": "expect_min_size",

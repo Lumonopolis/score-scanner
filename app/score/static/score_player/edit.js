@@ -8,9 +8,9 @@
 // is named by the op ("spx<K>").  Verovio keeps a MusicXML note's id as the id of its svg element, which is what lets
 // the player find the note a finger touched.
 export const LENGTHS = [
-  { q: 4, label: "Whole", type: "whole", dots: 0 }, { q: 3, label: "Dotted half", type: "half", dots: 1 }, { q: 2, label: "Half", type: "half", dots: 0 },
-  { q: 1.5, label: "Dotted quarter", type: "quarter", dots: 1 }, { q: 1, label: "Quarter", type: "quarter", dots: 0 },
-  { q: 0.5, label: "Eighth", type: "eighth", dots: 0 }, { q: 0.25, label: "Sixteenth", type: "16th", dots: 0 },
+  { q: 6, label: "Dotted whole", type: "whole", dots: 1 }, { q: 4, label: "Whole", type: "whole", dots: 0 }, { q: 3, label: "Dotted half", type: "half", dots: 1 },
+  { q: 2, label: "Half", type: "half", dots: 0 }, { q: 1.5, label: "Dotted quarter", type: "quarter", dots: 1 }, { q: 1, label: "Quarter", type: "quarter", dots: 0 },
+  { q: 0.75, label: "Dotted eighth", type: "eighth", dots: 1 }, { q: 0.5, label: "Eighth", type: "eighth", dots: 0 }, { q: 0.25, label: "Sixteenth", type: "16th", dots: 0 },
 ];
 const LETTERS = "CDEFGAB";
 const SHARPS = "FCGDAEB", FLATS = "BEADGCF";

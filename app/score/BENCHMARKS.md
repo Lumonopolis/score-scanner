@@ -25,7 +25,7 @@ Pooled note accuracy by engraver across all 531 pages (open-score 204-page accur
 
 ### Gregology set (114 iPhone 16 photos, CC BY 4.0)
 
-114 real iPhone 16 photos from `gregology/sheet-music-scanner-eval`. Headline slice: 81 photos of 10 real OpenScore string parts (13,127 notes). Metric: reading-order note error rate (`omr/bench/phonephotos/seqscore.py`).
+114 real iPhone 16 photos from `gregology/sheet-music-scanner-eval`. The set was published by the author of sheet-music-scanner, the app's second engine. Headline slice: 81 photos of 10 real OpenScore string parts (13,127 notes). Metric: reading-order note error rate (`omr/bench/phonephotos/seqscore.py`).
 
 | Condition | Photos | Notes | `copista` alone | Score scanner (dual-engine) |
 |---|---:|---:|---:|---:|

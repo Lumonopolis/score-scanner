@@ -19,13 +19,11 @@ tags:
 
 # Score Scanner
 
-Upload a PDF or phone photos of a choir or piano-vocal score to play parts in the browser and export MusicXML, MIDI, or MP3. Apache-2.0, no account required.
+Photograph a choir score and practice your part in the browser. No account.
 
-- Splits closed-score SATB hymnals, open scores, SATB/TTBB with piano/organ, and unison with accompaniment. Joins multi-page PDFs and multi-photo uploads.
-- Browser player: your part alone on a phone or the full score with your part in front, part mix (everyone, my part louder, solo, without my part), Choir or Piano sound, starting-note cue, count-in, metronome, tempo, bar loop, +/-6 semitone transposition, and local mic pitch check.
-- Bars with duration errors or engine disagreements are tinted. Tap a bar to compare the scanned crop with the engraved bar and edit notes in place.
-- Export MusicXML, MIDI, single-mix MP3, a per-voice rehearsal ZIP, or a `#score=` practice link. Open existing `.musicxml` files locally without uploading.
+- Reads a PDF or phone photos (up to 40 pages) of a printed choir score, with or without piano, and its lyrics. About 10 seconds a page.
+- Plays any part: louder, alone or left out, slower, looped, transposed.
+- Tints the bars it is unsure of. Tap one to compare it with your page and fix it.
+- Exports MusicXML, MIDI, MP3, an MP3 per part, and links that open the score with your fixes.
 
-Source code and benchmarks: [github.com/Lumonopolis/score-scanner](https://github.com/Lumonopolis/score-scanner).
-
-Uploaded files are deleted within 35 minutes. Uses `copista` (Apache-2.0), `sheet-music-scanner` (MIT), Verovio (LGPL-3.0), `spessasynth` (Apache-2.0), and `lamejs` (LGPL-3.0).
+Handwritten scores are not supported. Uploads are deleted within 35 minutes. Code, benchmarks and licenses: [github.com/Lumonopolis/score-scanner](https://github.com/Lumonopolis/score-scanner).

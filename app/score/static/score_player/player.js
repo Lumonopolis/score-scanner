@@ -26,16 +26,50 @@ const svg = (body, fill = true) => `<svg viewBox="0 0 24 24" width="24" height="
 const ICON = {
   play: svg('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
   pause: svg('<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>'),
-  rewind: svg('<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.6 13.3a1.6 1.6 0 0 1 0-2.6l7.85-5.33A1 1 0 0 1 19 6.2z"/>'),
   minus: svg('<path d="M6 12h12"/>', false),
   plus: svg('<path d="M12 6v12M6 12h12"/>', false),
   note: svg('<path d="M9 17.5V6.8l10-2.3v10.6"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.1" r="2.5"/>', false),
   sliders: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', false),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>', false),
-  score: svg('<path d="M4 6h16M4 9h16M4 15h16M4 18h16"/>', false),
+  score: svg('<path d="M7 4.5v15M7 5h13M7 8h13M7 11h13M7 13h13M7 16h13M7 19h13" stroke-width="1.5"/><path d="M4.8 4.5c-1 .4-1.3 1.3-1.3 2.5v2.6c0 1.2-.4 2-1.4 2.4 1 .4 1.4 1.2 1.4 2.4V17c0 1.2.3 2.1 1.3 2.5" stroke-width="1.5"/>', false),
   link: svg('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>', false),
   flag: svg('<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 16.8v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'),
+  rewind: svg('<path d="M6 5.5v13"/><path d="M18.5 6.5v11a.8.8 0 0 1-1.25.66l-8.1-5.5a.8.8 0 0 1 0-1.32l8.1-5.5a.8.8 0 0 1 1.25.66z"/>', false),
+  fork: svg('<path d="M10 2.5v10a2 2 0 0 0 4 0v-10"/><path d="M12 14.5v4.5"/><circle cx="12" cy="20.6" r="1.6" fill="currentColor" stroke="none"/>', false),
+  mixer: svg('<path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 15h4M10 8h4M16 12h4" stroke-width="3"/>', false),
+  nextflag: svg('<path d="M9 4.5l7.5 7.5-7.5 7.5" stroke="#b86e00" stroke-width="2.6"/>', false),
+  piano: svg('<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M8 5v14M12 5v14M16 5v14"/><path d="M6.6 5v8M10.6 5v8M14.6 5v8" stroke-width="2.6"/>', false),
+  speaker: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>', false),
+  undo: svg('<path d="M8.5 5.5 4 10l4.5 4.5"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/>', false),
+  check: svg('<path d="M5 12.5l5 5 9.5-10.5"/>', false),
+  trash: svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', false),
+  left: svg('<path d="M14.5 6 8.5 12l6 6"/>', false),
+  right: svg('<path d="M9.5 6l6 6-6 6"/>', false),
+  up: svg('<path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5"/>', false),
+  down: svg('<path d="M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5"/>', false),
+  next: svg('<path d="M5.5 6l6 6-6 6M12.5 6l6 6-6 6"/>', false),
+  loop: svg('<path d="M16.5 4l3 3-3 3"/><path d="M4.5 12v-1.5a3.5 3.5 0 0 1 3.5-3.5h11"/><path d="M7.5 20l-3-3 3-3"/><path d="M19.5 12v1.5a3.5 3.5 0 0 1-3.5 3.5H5"/>', false),
+  pick: svg('<path d="M9.5 11.5V5a1.5 1.5 0 0 1 3 0v5.5M12.5 10a1.5 1.5 0 0 1 3 0v1M15.5 10.5a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.3-2.5L5 14.6a1.4 1.4 0 0 1 2.3-1.6L9.5 15"/>', false),
+  mic: svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/>', false),
+  download: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>', false),
+  sharp: svg('<rect x="8.6" y="3.8" width="1.7" height="16.8"/><rect x="13.7" y="3.2" width="1.7" height="16.8"/><path d="M5.8 9.6l12.4-3.1v2.7L5.8 12.3zM5.8 15.7l12.4-3.1v2.7L5.8 18.4z"/>'),
+  flat: svg('<rect x="7.2" y="3.2" width="2.1" height="17.6"/><path d="M9.3 20.8c3.6-1.8 7.9-4.2 7.9-7.6 0-3-3-4-7.9-.9v2.8c3.1-2 4.8-1.6 4.8.2 0 2-2.3 3.8-4.8 5.2z"/>'),
+  gauge: svg('<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="M12 16.5l3.8-4.8"/>', false),
+  metronome: svg('<path d="M9 4h6l3.5 16h-13z"/><path d="M12 15.5l4.5-9.5M7 15.5h10"/>', false),
+  info: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.1"/>', false),
+  whole: svg('<path fill-rule="evenodd" d="M6.6 12.5a5.4 3.5 0 1 0 10.8 0a5.4 3.5 0 1 0-10.8 0zM9.8 12.5a2.2 2.9 0 1 0 4.4 0a2.2 2.9 0 1 0-4.4 0z" transform="rotate(-8 12 12.5)"/>'),
+  half: svg('<path fill-rule="evenodd" transform="rotate(-22 10 16.5)" d="M5.7 16.5a4.3 3.1 0 1 0 8.6 0a4.3 3.1 0 1 0-8.6 0zM7.1 16.5a2.9 1.45 0 1 0 5.8 0a2.9 1.45 0 1 0-5.8 0z"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/>'),
+  quarter: svg('<ellipse cx="10" cy="16.5" rx="4.3" ry="3.1" transform="rotate(-22 10 16.5)"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/>'),
+  eighth: svg('<ellipse cx="10" cy="16.5" rx="4.3" ry="3.1" transform="rotate(-22 10 16.5)"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/><path d="M14.8 3.5c.3 3 4.6 3.9 4.6 7.9 0 1.1-.3 2.1-.8 2.9.2-3-1.8-4.4-3.8-5z"/>'),
+  sixteenth: svg('<ellipse cx="10" cy="16.5" rx="4.3" ry="3.1" transform="rotate(-22 10 16.5)"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/><path d="M14.8 3.5c.3 2.4 4.4 3.3 4.4 6.4 0 .8-.2 1.5-.5 2.1.1-2.4-1.9-3.5-3.9-3.9z"/><path d="M14.8 7.6c.3 2.4 4.4 3.3 4.4 6.4 0 .8-.2 1.5-.5 2.1.1-2.4-1.9-3.5-3.9-3.9z"/>'),
+  dot: svg('<circle cx="12" cy="12.5" r="2.4"/>'),
+  rest: svg('<path d="M10.3 3.5l4.3 4.9-3.5 3.7 4.5 5.1"/><path d="M15.6 17.2c-2.3-1.1-4.7-.2-4.3 1.9.2.9.8 1.5 1.5 1.9"/>', false),
+  addrest: svg('<path d="M3.5 12h6M6.5 9v6"/><path d="M13.3 3.5l4.3 4.9-3.5 3.7 4.5 5.1"/><path d="M18.6 17.2c-2.3-1.1-4.7-.2-4.3 1.9.2.9.8 1.5 1.5 1.9"/>', false),
 };
+const LENGTH_ICON = { whole: "whole", half: "half", quarter: "quarter", eighth: "eighth", "16th": "sixteenth" };
+const VOICE_SHORT = /^(soprano|sopran|alto|alt|tenor|bass|bass?o|baritone|bariton|mezzo)\b\s*(\d*)/i;
+const shortVoice = (name) => { const m = name.match(VOICE_SHORT); if (!m) return null; const w = m[1].toLowerCase();
+  return (w.startsWith("bari") ? "Bar" : w.startsWith("mezzo") ? "Mz" : w[0].toUpperCase()) + (m[2] || ""); };
 
 function sanitizeSvgNode(svgText) {
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
@@ -184,86 +218,79 @@ export class ScorePlayer {
   _build() {
     const r = this.root; r.classList.add("sp"); r.innerHTML = "";
     const icon = (name, cls = "sp-ico") => { const s = el("span", { class: cls, "aria-hidden": "true" }); s.innerHTML = ICON[name]; return s; };
-    const stat = (cls, cap, val) => el("span", { class: `sp-stat ${cls}` }, el("span", { class: "sp-cap" }, cap), val);
     this.statusEl = el("div", { class: "sp-status", role: "status", "aria-live": "polite" });
     // ---- toolbar
     this.voicesEl = el("div", { class: "sp-voices", role: "radiogroup", "aria-label": "My part" });
-    this.fullBtn = el("button", { class: "sp-btn sp-chip sp-full", type: "button", "aria-pressed": "false", onclick: () => this.setView(this.view === "full" ? "part" : "full", true) }, icon("score"), el("span", {}, "Full score"));
+    this.fullBtn = el("button", { class: "sp-btn sp-chip sp-full", type: "button", "aria-pressed": "false", "aria-label": "Full score", title: "Full score", onclick: () => this.setView(this.view === "full" ? "part" : "full", true) }, icon("score"), el("span", { class: "sp-full-text" }, "Full score"));
     this.hearEl = el("div", { class: "sp-hear", role: "radiogroup", "aria-label": "Hear" },
       ...HEAR.map(([k, label]) => el("button", { class: "sp-btn sp-seg", type: "button", role: "radio", "aria-checked": String(k === "equal"), "data-preset": k, onclick: () => { this._hearChosen = true; this.preset(k); } }, label)));
     this.hearSel = el("select", { class: "sp-hear-sel", "aria-label": "Hear", onchange: () => { this._hearChosen = true; this.preset(this.hearSel.value); } }, ...HEAR.map(([k, label]) => el("option", { value: k }, label)));
+    this.undoChip = el("button", { class: "sp-btn sp-chip sp-undo-chip", type: "button", hidden: true, "aria-label": "Undo the last fix", title: "Undo the last fix", onclick: () => this.undo() }, icon("undo"), el("span", { class: "sp-undo-n" }));
     this.toolbar = el("div", { class: "sp-toolbar", hidden: true }, this.voicesEl, this.fullBtn,
-      el("div", { class: "sp-hear-box" }, el("span", { class: "sp-tool-cap" }, "Hear"), this.hearEl, this.hearSel));
+      el("div", { class: "sp-hear-box", title: "Hear" }, icon("speaker", "sp-ico sp-hear-ico"), this.hearEl, this.hearSel), this.undoChip);
     // ---- dock
     this.playBtn = el("button", { class: "sp-btn sp-play", type: "button", "aria-label": "Play", disabled: true, onclick: () => this.toggle() }, icon("play"));
     this.stopBtn = el("button", { class: "sp-btn sp-stop", type: "button", "aria-label": "Back to the start", title: "Back to the start", disabled: true, onclick: () => this.rewind() }, icon("rewind"));
     this.posVal = el("span", { class: "sp-val" }, "–");
-    this.posEl = stat("sp-pos", "Bar", this.posVal);
+    this.posEl = el("span", { class: "sp-stat sp-pos", "aria-label": "Bar" }, this.posVal);
     this.posEl.setAttribute("aria-live", "off");
-    this.cueBtn = el("button", { class: "sp-btn sp-cue", type: "button", "aria-label": "Hear starting note", title: "Hear starting note", disabled: true, onclick: () => this.playCue() }, icon("note"), el("span", { class: "sp-cap" }, "Note"));
+    this.cueBtn = el("button", { class: "sp-btn sp-cue", type: "button", "aria-label": "Hear starting note", title: "Hear starting note", disabled: true, onclick: () => this.playCue() }, icon("fork"));
     this.tempo = el("input", { type: "range", min: 40, max: 160, step: 5, value: 100, "aria-label": "Speed in percent", oninput: () => this._setTempo(this.tempo.value / 100) });
     this.tempoOut = el("output", { class: "sp-tempo-out" }, "");
-    this.tempoPct = el("output", { class: "sp-val sp-tempo-pct", "aria-label": "Speed" }, "100%");
+    this.tempoPct = el("output", { class: "sp-val sp-tempo-pct", "aria-label": "Speed" }, "1×");
     this.tempoDown = el("button", { class: "sp-btn sp-tempo-step sp-tempo-down", type: "button", "aria-label": "Slower", onclick: () => this._stepTempo(-0.1) }, icon("minus"));
     this.tempoUp = el("button", { class: "sp-btn sp-tempo-step sp-tempo-up", type: "button", "aria-label": "Faster", onclick: () => this._stepTempo(0.1) }, icon("plus"));
-    this.moreBtn = el("button", { class: "sp-btn sp-morebtn", type: "button", "aria-label": "Practice options and downloads", "aria-expanded": "false", onclick: () => this.toggleMore() }, icon("sliders"), el("span", { class: "sp-cap" }, "More"));
+    this.moreBtn = el("button", { class: "sp-btn sp-morebtn", type: "button", "aria-label": "Practice options and downloads", "aria-expanded": "false", onclick: () => this.toggleMore() }, icon("sliders"));
     this.progFill = el("span", { class: "sp-prog-fill" });
     this.progLoop = el("span", { class: "sp-prog-loop", hidden: true });
     this.progEl = el("div", { class: "sp-prog", "aria-hidden": "true" }, this.progLoop, this.progFill);
-    this.micBtn = el("button", { class: "sp-btn sp-mic", type: "button", "aria-label": "Check my pitch with the microphone", "aria-pressed": "false", disabled: true, onclick: () => this.toggleMic() }, "Check my pitch (microphone)");
-    this.pitchText = el("span", { class: "sp-pitch-text" }, "Sing your part to check pitch…");
+    this.micBtn = el("button", { class: "sp-btn sp-mic", type: "button", "aria-label": "Check my pitch with the microphone", title: "Check my pitch", "aria-pressed": "false", disabled: true, onclick: () => this.toggleMic() }, icon("mic"));
+    this.pitchText = el("span", { class: "sp-pitch-text" }, "Sing…");
     this.pitchEl = el("div", { class: "sp-pitch", hidden: true, role: "status", "aria-live": "off" }, this.pitchText,
       el("button", { class: "sp-btn sp-pitch-stop", type: "button", "aria-label": "Stop pitch check", onclick: () => this.pitchTracker.stop() }, icon("close")));
     this.bar = el("div", { class: "sp-bar", hidden: true, role: "group", "aria-label": "Player controls" }, this.progEl, this.pitchEl,
       el("div", { class: "sp-bar-row" }, this.stopBtn, this.playBtn, this.posEl, this.cueBtn,
-        el("div", { class: "sp-speed", role: "group", "aria-label": "Speed" }, this.tempoDown, stat("sp-speed-val", "Speed", this.tempoPct), this.tempoUp), this.moreBtn));
+        el("div", { class: "sp-speed", role: "group", "aria-label": "Speed" }, this.tempoDown, el("span", { class: "sp-stat sp-speed-val" }, this.tempoPct), this.tempoUp), this.moreBtn));
     // ---- practice panel
-    this.countInEl = el("input", { type: "checkbox", checked: true, onchange: () => { this.countIn = this.countInEl.checked; this._save(); } });
-    this.metroEl = el("input", { type: "checkbox", checked: false, onchange: () => this._setMetronome(this.metroEl.checked) });
+    const toggle = (cls, label, kids, on, fn) => { const b = el("button", { class: `sp-btn sp-chip sp-toggle ${cls}`, type: "button", "aria-pressed": String(on), "aria-label": label, title: label, onclick: () => fn(b.getAttribute("aria-pressed") !== "true") }, ...kids);
+      Object.defineProperty(b, "checked", { get: () => b.getAttribute("aria-pressed") === "true", set: (v) => b.setAttribute("aria-pressed", String(!!v)) }); return b; };
+    this.countInEl = toggle("sp-countin", "Count-in", [el("span", {}, "Count-in")], true, (v) => { this.countInEl.checked = v; this.countIn = v; this._save(); });
+    this.metroEl = toggle("sp-metro", "Metronome", [icon("metronome")], false, (v) => this._setMetronome(v));
     this.trDown = el("button", { class: "sp-btn sp-tr-down", type: "button", "aria-label": "Transpose down", onclick: () => this.setTranspose(this.transpose - 1) }, icon("minus"));
     this.trUp = el("button", { class: "sp-btn sp-tr-up", type: "button", "aria-label": "Transpose up", onclick: () => this.setTranspose(this.transpose + 1) }, icon("plus"));
-    this.trOut = el("output", { class: "sp-tr-out", "aria-label": "Transposition" }, "Original");
+    this.trOut = el("output", { class: "sp-tr-out", "aria-label": "Transposition in semitones" }, "±0");
     this.soundSel = el("select", { class: "sp-sound", "aria-label": "Voice sound", onchange: () => this.setSoundMode(this.soundSel.value) },
-      el("option", { value: "voice" }, "Choir"), el("option", { value: "my-piano" }, "My part on piano"), el("option", { value: "all-piano" }, "All on piano"));
-    this.loopOn = el("input", { type: "checkbox", onchange: () => this._setLoop({ on: this.loopOn.checked }) });
+      el("option", { value: "voice" }, "Choir"), el("option", { value: "my-piano" }, "My part: piano"), el("option", { value: "all-piano" }, "Piano"));
+    this.loopOn = toggle("sp-loop-on", "Loop", [icon("loop")], false, (v) => { this.loopOn.checked = v; this._setLoop({ on: v }); });
     this.loopA = el("input", { type: "number", min: 1, value: 1, inputmode: "numeric", "aria-label": "Loop from bar", onchange: () => this._setLoop({ a: +this.loopA.value }, false) });
     this.loopB = el("input", { type: "number", min: 1, value: 1, inputmode: "numeric", "aria-label": "Loop to bar", onchange: () => this._setLoop({ b: +this.loopB.value }, false) });
-    this.selectBtn = el("button", { class: "sp-btn sp-select", type: "button", disabled: true, onclick: () => this._startSelecting() }, "Tap the bars on the score");
+    this.selectBtn = el("button", { class: "sp-btn sp-select", type: "button", disabled: true, "aria-label": "Choose the loop by tapping bars on the score", title: "Tap bars on the score", "aria-pressed": "false", onclick: () => this._startSelecting() }, icon("pick"));
     this.openEl = el("input", { type: "file", accept: ".musicxml,.xml,.mxl", class: "sp-open-input", "aria-label": "Open a MusicXML file", onchange: () => { const f = this.openEl.files[0]; if (f) this.openFile(f); this.openEl.value = ""; } });
-    const sec = (title, ...kids) => el("div", { class: "sp-sec" }, el("h4", { class: "sp-sec-title" }, title), ...kids);
+    const row = (cls, ...kids) => el("div", { class: `sp-row ${cls}` }, ...kids);
     this.practiceEl = el("div", { class: "sp-practice" },
-      sec("Loop", el("div", { class: "sp-row sp-loop" }, el("label", { class: "sp-check" }, this.loopOn, el("span", {}, "Loop bars")), this.loopA, el("span", { class: "sp-to" }, "to"), this.loopB),
-        this.selectBtn),
-      sec("Key and sound", el("div", { class: "sp-row" },
-        el("div", { class: "sp-field sp-transpose", role: "group", "aria-label": "Key" }, this.trDown, this.trOut, this.trUp),
-        el("label", { class: "sp-field sp-sound-box" }, el("span", { class: "sp-vh" }, "Sound"), this.soundSel))),
-      sec("Timing", el("div", { class: "sp-row" },
-        el("label", { class: "sp-check" }, this.countInEl, el("span", {}, "Count-in")),
-        el("label", { class: "sp-check" }, this.metroEl, el("span", {}, "Metronome"))),
-        el("label", { class: "sp-field sp-tempo" }, el("span", { class: "sp-tempo-cap" }, "Speed"), this.tempo, this.tempoOut)),
-      sec("Pitch check", this.micBtn));
+      row("sp-loop", this.loopOn, this.loopA, el("span", { class: "sp-to", "aria-hidden": "true" }, "–"), this.loopB, this.selectBtn),
+      row("sp-keyrow", el("div", { class: "sp-field sp-transpose", role: "group", "aria-label": "Key", title: "Key" }, el("span", { class: "sp-lead-word", "aria-hidden": "true" }, "Key"), this.trDown, this.trOut, this.trUp)),
+      row("sp-timing", this.countInEl, this.metroEl, this.micBtn),
+      el("label", { class: "sp-row sp-field sp-tempo", title: "Speed" }, icon("gauge", "sp-ico sp-lead"), el("span", { class: "sp-vh" }, "Speed"), this.tempo, this.tempoOut));
     this.partsEl = el("div", { class: "sp-parts" });
-    this.mixEl = el("details", { class: "sp-panel sp-mix" }, el("summary", {}, "Balance of the parts"), this.partsEl);
+    this.mixEl = el("details", { class: "sp-panel sp-mix" }, el("summary", {}, icon("mixer", "sp-ico sp-lead"), el("span", {}, "Balance")),
+      el("label", { class: "sp-row sp-field sp-sound-box", title: "Sound" }, icon("piano", "sp-ico sp-lead"), el("span", { class: "sp-vh" }, "Sound"), this.soundSel), this.partsEl);
     this.dlMp3 = el("button", { class: "sp-btn sp-dl-mp3", type: "button", disabled: true, onclick: () => this.exportMp3() }, "MP3");
-    this.dlZip = el("button", { class: "sp-btn sp-dl-zip", type: "button", disabled: true, hidden: true, onclick: () => this.exportAllPartsZip() }, "Every part (ZIP)");
+    this.dlZip = el("button", { class: "sp-btn sp-dl-zip", type: "button", disabled: true, hidden: true, "aria-label": "Every part as MP3 (ZIP)", title: "Every part as MP3 (ZIP)", onclick: () => this.exportAllPartsZip() }, "Parts");
     this.dlMid = el("button", { class: "sp-btn sp-dl-mid", type: "button", disabled: true, onclick: () => this.exportMidi() }, "MIDI");
     this.dlXml = el("button", { class: "sp-btn sp-dl-xml", type: "button", disabled: true, onclick: () => this.exportXml() }, "MusicXML");
     this.shareBtn = el("button", { class: "sp-btn sp-share", type: "button", disabled: true, onclick: () => this.copyShareLink() }, icon("link"), el("span", {}, "Copy practice link"));
     this.prog = el("progress", { max: 1, value: 0, hidden: true });
-    this.exportEl = el("div", { class: "sp-export" }, sec("Download", el("p", { class: "sp-hint" }, "With the current balance, key, sound and speed."),
-      el("div", { class: "sp-row sp-dl" }, this.dlMp3, this.dlMid, this.dlXml, this.dlZip), this.prog), sec("Share", this.shareBtn));
+    this.exportEl = el("div", { class: "sp-export", role: "group", "aria-label": "Download with the current balance, key, sound and speed" },
+      el("div", { class: "sp-row sp-dl" }, icon("download", "sp-ico sp-lead"), this.dlMp3, this.dlMid, this.dlXml, this.dlZip), this.prog);
     this.checksBody = el("div", { class: "sp-checks-body" });
-    this.checksEl = el("details", { class: "sp-panel sp-checks", hidden: true }, el("summary", {}, "About this scan"), this.checksBody);
-    this.openRow = el("div", { class: "sp-open" }, el("button", { class: "sp-btn sp-linkbtn", type: "button", onclick: () => this.pickFile() }, "Open a MusicXML file"), this.openEl);
+    this.checksEl = el("details", { class: "sp-panel sp-checks", hidden: true }, el("summary", {}, icon("info", "sp-ico sp-lead"), el("span", {}, "Scan details")), this.checksBody);
     this.moreClose = el("button", { class: "sp-btn sp-more-close", type: "button", "aria-label": "Close", onclick: () => this.toggleMore(false) }, icon("close"));
     this.moreEl = el("aside", { class: "sp-more", "aria-label": "Practice options and downloads" },
-      el("div", { class: "sp-more-head" }, el("h3", { class: "sp-more-title" }, "Practice"), this.moreClose),
-      el("div", { class: "sp-more-body" }, this.practiceEl, this.mixEl, this.exportEl, this.checksEl, ...(this.opts.open === false ? [] : [this.openRow])));
+      this.moreClose,
+      el("div", { class: "sp-more-body" }, this.practiceEl, this.mixEl, this.exportEl, this.checksEl));
     this.scrim = el("div", { class: "sp-scrim", hidden: true, onclick: () => this.toggleMore(false) });
     // ---- the score
-    this.legendText = el("span", { class: "sp-legend-text" });
-    this.undoChip = el("button", { class: "sp-btn sp-undo-chip", type: "button", hidden: true, onclick: () => this.undo() }, "Undo");
-    this.legendEl = el("div", { class: "sp-legend", hidden: true }, icon("flag", "sp-legend-ico"), this.legendText, this.undoChip);
     this.toastEl = el("div", { class: "sp-toast", role: "status", "aria-live": "polite", hidden: true });
     this.cursor = el("div", { class: "sp-cursor", hidden: true });
     this.scoreEl = el("div", { class: "sp-score" });
@@ -272,8 +299,8 @@ export class ScorePlayer {
     this.wrap = el("div", { class: "sp-scorewrap" }, this.scoreEl, this.cursor);
     this.skeleton = el("div", { class: "sp-skeleton", "aria-hidden": "true" }, ...[0, 1, 2].map(() => el("span", { class: "sp-skel-staff" })));
     this._buildSheet();
-    this.mainEl = el("div", { class: "sp-main" }, el("div", { class: "sp-col" }, this.statusEl, this.legendEl, this.skeleton, this.wrap), this.moreEl);
-    r.append(this.toolbar, this.mainEl, this.scrim, this.sheetEl, this.toastEl, this.bar);
+    this.mainEl = el("div", { class: "sp-main" }, el("div", { class: "sp-col" }, this.statusEl, this.skeleton, this.wrap), this.moreEl);
+    r.append(this.toolbar, this.mainEl, this.scrim, this.sheetEl, this.toastEl, this.bar, this.openEl);
     this.wrap.addEventListener("click", (e) => this._onScoreClick(e));
     this._wireLongPress();
     for (const ev of ["wheel", "touchmove", "keydown"]) addEventListener(ev, () => { this._userScrollAt = performance.now(); }, { passive: true });
@@ -300,6 +327,7 @@ export class ScorePlayer {
     this.moreBtn.setAttribute("aria-expanded", String(open));
     this.scrim.hidden = !(open && this._panelIsSheet());
     if (open && this._panelIsSheet()) this.closeSheet();
+    if (!this._panelIsSheet() && this.hasScore()) { clearTimeout(this._rz); this._rz = setTimeout(() => this._relayout(), 60); }   // the score's width changed
   }
   pickFile() { this.openEl.click(); }
   _setChecks(c) {
@@ -353,7 +381,7 @@ export class ScorePlayer {
   _stepTempo(d) { const v = clamp(Math.round((this.scale + d) * 20) / 20, 0.4, 1.6); this.tempo.value = Math.round(v * 100); this._setTempo(v); }
   setTranspose(st) {
     this.transpose = clamp(Math.round(st), -6, 6);
-    this.trOut.textContent = this.transpose === 0 ? "Original" : `${this.transpose > 0 ? "+" : ""}${this.transpose} st`;
+    this.trOut.textContent = this.transpose === 0 ? "±0" : `${this.transpose > 0 ? "+" : "−"}${Math.abs(this.transpose)}`;
     this.root.dataset.transpose = String(this.transpose);
     if (this.xml && this.audio.synth) return this._enqueue(() => this._reloadForLoop(), "Could not change key: ");
     return Promise.resolve();
@@ -435,7 +463,7 @@ export class ScorePlayer {
   _flushPending() { if (this.pending && this.tk && (this.audio.synth || this.audioFailed)) this._enqueue(() => this._apply(), "Could not show the score: "); }
   async _apply() {
     const p = this.pending; if (!p) return;
-    if (p.xml === this.xml) { this.pending = null; if (p.note) this.setStatus("ok", p.note); this.root.classList.remove("sp-busy"); this._drawDoubts(); return; }
+    if (p.xml === this.xml) { this.pending = null; this.setStatus("ok", p.note || ""); this.root.classList.remove("sp-busy"); this._drawDoubts(); return; }
     if (!this.tk || (!this.audio.synth && !this.audioFailed)) return;     // flushed when Verovio and audio settle
     this.pending = null;
     const wasPlaying = this.playing, q = this.posQ;
@@ -461,7 +489,7 @@ export class ScorePlayer {
     if (this.root.dataset.stage !== "partial" && this.root.dataset.stage !== "page") this._syncUrl();
     this.root.classList.remove("sp-busy");
     if (this.audioFailed) this.setStatus("error", `Audio unavailable (${this.audioFailed}). Score view and MusicXML/MIDI downloads are ready.`);
-    else if (p.note) this.setStatus("ok", p.note);
+    else this.setStatus("ok", p.note || "");
     if (wasPlaying && this.audio.synth) await this._play();
   }
 
@@ -726,8 +754,10 @@ export class ScorePlayer {
     });
     this.mix = Object.fromEntries(this.parts.map((p) => [p.name, p]));
     if (!this.parts.some((p) => p.name === this.myPart)) this.myPart = (voices[0] || this.parts[0]).name;
-    this.voicesEl.replaceChildren(...this.parts.map((p) => el("button", { class: "sp-btn sp-chip sp-voice", type: "button", role: "radio", "data-part": p.name,
-      "aria-checked": String(p.name === this.myPart), onclick: () => this.setMyPart(p.name) }, p.name)));
+    const shorts = this.parts.map((p) => shortVoice(p.name)), abbr = shorts.every(Boolean) && new Set(shorts).size === shorts.length;
+    this.voicesEl.classList.toggle("sp-abbr", abbr);
+    this.voicesEl.replaceChildren(...this.parts.map((p, i) => el("button", { class: "sp-btn sp-chip sp-voice", type: "button", role: "radio", "data-part": p.name, "aria-label": p.name, title: p.name,
+      "aria-checked": String(p.name === this.myPart), onclick: () => this.setMyPart(p.name) }, el("span", { class: "sp-vfull", "aria-hidden": "true" }, p.name), ...(abbr ? [el("span", { class: "sp-vshort", "aria-hidden": "true" }, shorts[i])] : []))));
     this.partsEl.innerHTML = "";
     for (const p of this.parts) {
       const vol = el("input", { type: "range", min: 0, max: 100, value: p.vol, "aria-label": `${p.name} volume`, oninput: () => { p.vol = +vol.value; this.applyMix(); } });
@@ -791,9 +821,11 @@ export class ScorePlayer {
   qbpm() { return this.tempoMap[0].bpm; }
   _updateTempoOut() {
     const b = this.tempoMap ? this.qbpm() * this.scale : null;
-    const beat = b && this.meter?.unit === 2 ? `half note = ${Math.round(b / 2)}` : b ? `♩ = ${Math.round(b)}` : "";
-    this.tempoOut.textContent = `${Math.round(this.scale * 100)}%` + (beat ? ` · ${beat}` + (this.assumed ? " (assumed)" : "") : "");
-    this.tempoPct.textContent = `${Math.round(this.scale * 100)}%`;
+    const eq = this.assumed ? "≈" : "=", half = this.meter?.unit === 2;
+    this.tempoOut.innerHTML = b ? `<span class="sp-ico sp-beat" aria-hidden="true">${ICON[half ? "half" : "quarter"]}</span> ${eq} ${Math.round(half ? b / 2 : b)}` : "";
+    this.tempoOut.setAttribute("aria-label", b ? `${half ? "Half" : "Quarter"} note ${eq} ${Math.round(half ? b / 2 : b)}` : "");
+    this.tempoOut.title = this.assumed ? "No tempo marking: assumed" : "";
+    this.tempoPct.textContent = `${+this.scale.toFixed(2)}×`;
   }
   _setTempo(s) {
     this.scale = clamp(s, 0.25, 2); this.tempo.value = Math.round(this.scale * 100); this._updateTempoOut();
@@ -894,21 +926,15 @@ export class ScorePlayer {
   }
   _isFlagged(bar) { return this._flagged().some((x) => x.bar === bar); }
   _drawDoubts() {
-    this.wrap.querySelectorAll(".sp-doubtbox, .sp-omit").forEach((d) => d.remove());
+    this.wrap.querySelectorAll(".sp-doubtbox").forEach((d) => d.remove());
     this._hideNote();
     const d = this.doubts, n = this.measures.length;
     const flagged = this._flagged(), omitted = (d?.omitted || []).filter((x) => x.bar >= 1 && x.bar <= n);
-    const nb = flagged.length, bits = [];
-    const mine = this.parts.length > 1 ? ` in ${this.myPart}` : "";
-    if (nb) bits.push(nb === 1 ? `1 bar to check${mine}.` : `${nb} bars to check${mine}.`);
-    else if ((d?.bars || []).length) bits.push(`No bars left to check${mine}.`);
-    if (nb) bits.push(nb === 1 ? "Tap it to compare." : "Tap one to compare.");
-    else if (this.sources.bars.length) bits.push("Press and hold a bar to see your page.");
-    if (omitted.length && !nb) bits.push("Unclear words were left out where marked.");
-    this.legendText.textContent = bits.join(" ");
+    this.root.dataset.toCheck = String(flagged.length);    // bars left to check in my part (the tints say where)
+    this.root.dataset.omitted = String(omitted.length);
     this.undoChip.hidden = !this.ops.length;
-    this.undoChip.textContent = this.ops.length === 1 ? "Undo 1 fix" : `Undo ${this.ops.length} fixes`;
-    this.legendEl.hidden = !nb && !omitted.length && !this.ops.length && !(d?.bars || []).length;
+    this.undoChip.lastChild.textContent = this.ops.length > 1 ? String(this.ops.length) : "";
+    this.undoChip.setAttribute("aria-label", this.ops.length === 1 ? "Undo the last fix" : `Undo the last fix (${this.ops.length} fixes)`);
     if (!this.measureEls) return;
     const w = this.wrap.getBoundingClientRect();
     const myStaves = this.view === "full" && this.parts.length > 1 ? this._myStaves() : null;
@@ -922,14 +948,7 @@ export class ScorePlayer {
     for (const x of flagged) {
       const g = this.measureEls.get(this.measures[x.bar - 1].id); if (!g) continue;
       const r = boxOf(g);
-      this.wrap.append(el("div", { class: "sp-doubtbox", "data-bar": x.bar, style: `left:${r.left - w.left}px;top:${r.top - w.top}px;width:${r.width}px;height:${r.height}px` }, el("span", { class: "sp-doubt-badge" }, "!")));
-    }
-    for (const x of omitted) {
-      const g = this.measureEls.get(this.measures[x.bar - 1].id); if (!g) continue;
-      const r = g.getBoundingClientRect(), chip = el("div", { class: "sp-omit", "data-bar": x.bar, style: `left:${r.left - w.left + 2}px;top:${r.bottom - w.top + 1}px` }, "words left out");
-      this.wrap.append(chip);
-      const over = chip.offsetLeft + chip.offsetWidth - (this.wrap.clientWidth - 2);   // a bar at the right edge: the mark stays inside
-      if (over > 0) chip.style.left = Math.max(2, chip.offsetLeft - over) + "px";
+      this.wrap.append(el("div", { class: "sp-doubtbox", "data-bar": x.bar, style: `left:${r.left - w.left}px;top:${r.top - w.top}px;width:${r.width}px;height:${r.height}px` }));
     }
   }
   // what is wrong with bar n, in the words the server sent (empty string when the checks found nothing there)
@@ -943,11 +962,11 @@ export class ScorePlayer {
   _startSelecting() {
     if (this._panelIsSheet()) this.toggleMore(false);
     this.selecting = { step: 0 }; this.root.classList.add("sp-selecting");
-    this.selectBtn.textContent = "Tap the first bar…";
-    this._toast("Tap the first bar of the passage on the score.");
+    this.selectBtn.setAttribute("aria-pressed", "true");
+    this._toast("Tap the first bar");
     this._scrollTo(this.wrap, 56);                      // the controls sit below the score: bring the score up
   }
-  _endSelecting(msg) { this.selecting = null; this.root.classList.remove("sp-selecting"); this.selectBtn.textContent = "Tap the bars on the score"; this._toast(msg, 3500); }
+  _endSelecting(msg) { this.selecting = null; this.root.classList.remove("sp-selecting"); this.selectBtn.setAttribute("aria-pressed", "false"); this._toast(msg, 2500); }
   _barAt(x, y) {   // the bar under a point, by geometry: a click between the staff lines (which hits the svg, not the bar) counts too
     return this.measures.find((m) => { const g = this.measureEls?.get(m.id); if (!g) return false; const r = g.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
   }
@@ -956,15 +975,15 @@ export class ScorePlayer {
     const m = this._barAt(e.clientX, e.clientY);
     if (!m) return;
     if (this.selecting) {
-      if (this.selecting.step === 0) { this.selecting = { step: 1, a: m.n }; this.selectBtn.textContent = "Tap the last bar…"; this._toast(`Bar ${m.n} is the first. Now tap the last bar.`); return; }
+      if (this.selecting.step === 0) { this.selecting = { step: 1, a: m.n }; this._toast(`${m.n} – tap the last bar`); return; }
       const a = Math.min(this.selecting.a, m.n), b = Math.max(this.selecting.a, m.n);
-      this._endSelecting(a === b ? `Looping bar ${a}.` : `Looping bars ${a} to ${b}.`);
+      this._endSelecting(a === b ? `Loop: bar ${a}` : `Loop: bars ${a}–${b}`);
       this._setLoop({ on: true, a, b }); return;
     }
     if (e.shiftKey && this.loop.a) { this._setLoop({ on: true, b: Math.max(m.n, this.loop.a) }); return; }
     this.seekBar(m.n);
     if (this.sheet || (!this.playing && this._isFlagged(m.n))) this.openSheet(m.n);   // paused, a tinted bar opens its close-up; with the close-up open, a tap moves it
-    else if (this.playing && this._isFlagged(m.n)) this._toast("Pause, then tap the bar to check it.", 2500);
+    else if (this.playing && this._isFlagged(m.n)) this._toast("Pause to check this bar", 2000);
   }
   // press and hold (or right click) on any bar opens its close-up
   _wireLongPress() {
@@ -985,7 +1004,7 @@ export class ScorePlayer {
     this.ops = []; this.opSeq = 0; this.checked = new Set(); this.sources = { bars: [], systems: {}, images: {}, parts: {}, pages: [] }; this.imgs = new Map();
     this.workDoc = null; this.baseXml = null; this.baseDoc = null; this.doubts = null; this.transpose = 0;
     this.checksEl.hidden = true; this.checksBody.replaceChildren(); this.toggleMore(false);
-    if (this.trOut) this.trOut.textContent = "Original";
+    if (this.trOut) this.trOut.textContent = "±0";
     this.root.dataset.transpose = "0";
     this.closeSheet();
   }
@@ -1004,39 +1023,46 @@ export class ScorePlayer {
   // ---------- the bar sheet: your page next to the engraved bar, and the quick fixes
   _buildSheet() {
     const btn = (cls, label, text, fn) => el("button", { class: `sp-btn ${cls}`, type: "button", "aria-label": label, title: label, onclick: fn }, text);
+    const ib = (cls, label, name, fn) => { const b = btn(cls, label, "", fn); b.innerHTML = `<span class="sp-ico" aria-hidden="true">${ICON[name]}</span>`; return b; };
     this.sheetTitle = el("h3", { class: "sp-sheet-title" });
+    this.pitchName = el("span", { class: "sp-pitch-name", "aria-label": "Chosen note" });
+    this.fillMark = el("span", { class: "sp-fill-mark", hidden: true });
     this.srcCanvas = el("canvas", { class: "sp-src-canvas" });
     this.srcMsg = el("p", { class: "sp-src-msg" });
     this.srcBox = el("div", { class: "sp-src-box" }, this.srcCanvas);
-    this.srcFig = el("figure", { class: "sp-fig sp-src" }, el("figcaption", {}, "Your page"), this.srcBox, this.srcMsg);
+    this.srcFig = el("figure", { class: "sp-fig sp-src", "aria-label": "Your page" }, this.srcBox, this.srcMsg);
     this.engEl = el("div", { class: "sp-eng-svg" });
     this.engMsg = el("p", { class: "sp-src-msg" });
-    this.engFig = el("figure", { class: "sp-fig sp-eng" }, el("figcaption", {}, "What was read"), this.engEl, this.engMsg);
-    this.prevBtn = btn("sp-prev", "Previous note", "‹", () => this._moveSel(-1));
-    this.nextBtn = btn("sp-next", "Next note", "›", () => this._moveSel(1));
-    this.upBtn = btn("sp-up", "Higher", "↑", () => this._fixSel((id) => ({ t: "step", id, d: 1 })));
-    this.downBtn = btn("sp-down", "Lower", "↓", () => this._fixSel((id) => ({ t: "step", id, d: -1 })));
-    this.sharpBtn = btn("sp-sharp", "Sharp", "♯", () => this._fixSel((id) => ({ t: "acc", id, a: 1 })));
-    this.flatBtn = btn("sp-flat", "Flat", "♭", () => this._fixSel((id) => ({ t: "acc", id, a: -1 })));
-    this.lenBtns = Edit.LENGTHS.map((L) => el("button", { class: "sp-btn sp-len", type: "button", "data-q": L.q, "aria-pressed": "false", onclick: () => this._fixSel((id) => ({ t: "len", id, q: L.q })) }, L.label));
-    this.restBtn = btn("sp-torest", "Make this note a rest", "Make rest", () => this._fixSel((id) => ({ t: "rest", id })));
-    this.delBtn = btn("sp-del", "Remove this note", "Remove", () => this._fixSel((id) => ({ t: "del", id })));
-    this.addRestBtn = btn("sp-addrest", "Add a rest after this note", "Add rest", () => this._fixSel((id) => ({ t: "addrest", id, qs: this._restLengths(), nid: ++this.opSeq * 100 })));
-    this.fillEl = el("p", { class: "sp-fill", role: "status", "aria-live": "polite" });
+    this.engFig = el("figure", { class: "sp-fig sp-eng", "aria-label": "What was read" }, this.engEl, this.engMsg);
+    this.prevBtn = ib("sp-prev", "Previous note", "left", () => this._moveSel(-1));
+    this.nextBtn = ib("sp-next", "Next note", "right", () => this._moveSel(1));
+    this.upBtn = ib("sp-up", "Higher", "up", () => this._fixSel((id) => ({ t: "step", id, d: 1 })));
+    this.downBtn = ib("sp-down", "Lower", "down", () => this._fixSel((id) => ({ t: "step", id, d: -1 })));
+    this.sharpBtn = ib("sp-sharp", "Sharp", "sharp", () => this._fixSel((id) => ({ t: "acc", id, a: 1 })));
+    this.flatBtn = ib("sp-flat", "Flat", "flat", () => this._fixSel((id) => ({ t: "acc", id, a: -1 })));
+    // note values: the plain value (the dot is kept), and the dot on or off
+    this.lenBtns = Edit.LENGTHS.filter((L) => !L.dots).map((L) => { const b = ib("sp-len", L.label, LENGTH_ICON[L.type], () => this._fixSel((id) => ({ t: "len", id, q: this._withDot(L.q, id) })));
+      b.dataset.q = L.q; b.setAttribute("aria-pressed", "false"); return b; });
+    this.dotBtn = ib("sp-dot", "Dotted", "dot", () => this._fixSel((id) => ({ t: "len", id, q: this._toggledDot(id) })));
+    this.dotBtn.setAttribute("aria-pressed", "false");
+    this.restBtn = ib("sp-torest", "Make this note a rest", "rest", () => this._fixSel((id) => ({ t: "rest", id })));
+    this.addRestBtn = ib("sp-addrest", "Add a rest after this note", "addrest", () => this._fixSel((id) => ({ t: "addrest", id, qs: this._restLengths(), nid: ++this.opSeq * 100 })));
+    this.delBtn = ib("sp-del", "Remove this note", "trash", () => this._fixSel((id) => ({ t: "del", id })));
+    this.fillEl = el("p", { class: "sp-fill sp-vh", role: "status", "aria-live": "polite" });
+    this.sheetUndo = ib("sp-sheet-undo", "Undo the last fix", "undo", () => this.undo());
+    this.checkBtn = ib("sp-check-bar", "Mark this bar as checked", "check", () => this.markChecked());
     this.editEl = el("div", { class: "sp-edit" },
-      el("div", { class: "sp-edit-row sp-edit-pitch" }, this.prevBtn, this.nextBtn, this.upBtn, this.downBtn, this.sharpBtn, this.flatBtn),
-      el("div", { class: "sp-edit-row sp-edit-len", role: "group", "aria-label": "Length" }, ...this.lenBtns),
-      el("div", { class: "sp-edit-row" }, this.restBtn, this.delBtn, this.addRestBtn), this.fillEl);
-    this.sheetUndo = btn("sp-sheet-undo", "Undo the last fix", "Undo", () => this.undo());
-    this.checkBtn = btn("sp-check-bar", "Mark this bar as checked", "Mark as checked ✓", () => this.markChecked());
-    this.nextFlagBtn = btn("sp-next-flag", "Go to the next tinted bar", "Next tinted ›", () => this._nextFlagged());
-    this.closeBtn = btn("sp-sheet-close", "Close", "✕", () => this.closeSheet());
+      el("div", { class: "sp-edit-row sp-edit-pitch", role: "group", "aria-label": "Pitch" }, this.prevBtn, this.nextBtn, this.upBtn, this.downBtn, this.sharpBtn, this.flatBtn),
+      el("div", { class: "sp-edit-row sp-edit-len", role: "group", "aria-label": "Length" }, ...this.lenBtns, this.dotBtn),
+      el("div", { class: "sp-edit-row sp-edit-act" }, this.restBtn, this.addRestBtn, this.delBtn, el("span", { class: "sp-cell" }), this.sheetUndo, this.checkBtn), this.fillEl);
+    this.whyBtn = ib("sp-why", "Why this bar is tinted", "info", () => { this.noteEl.hidden = !this.noteEl.hidden; this.whyBtn.setAttribute("aria-expanded", String(!this.noteEl.hidden)); });
+    this.nextFlagBtn = ib("sp-next-flag", "Next bar to check", "nextflag", () => this._nextFlagged());
+    this.closeBtn = ib("sp-sheet-close", "Close", "close", () => this.closeSheet());
     this.playBarBtn = btn("sp-play-bar", "Play this bar", "", () => this.sheet && this._enqueue(() => this._audition(this.sheet.bar), "Could not play the bar: "));
     this.playBarBtn.innerHTML = `<span class="sp-ico" aria-hidden="true">${ICON.play}</span>`;
     this.sheetEl = el("section", { class: "sp-sheet", hidden: true, role: "dialog", "aria-label": "Check a bar" },
-      el("div", { class: "sp-sheet-head" }, this.sheetTitle, this.playBarBtn, this.nextFlagBtn, this.closeBtn),
-      el("div", { class: "sp-scroll" }, this.noteEl, el("div", { class: "sp-compare" }, this.srcFig, this.engFig)), this.editEl,
-      el("div", { class: "sp-sheet-foot" }, this.sheetUndo, this.checkBtn));
+      el("div", { class: "sp-sheet-head" }, this.sheetTitle, this.pitchName, this.fillMark, el("span", { class: "sp-gap" }), this.whyBtn, this.playBarBtn, this.nextFlagBtn, this.closeBtn),
+      this.noteEl, el("div", { class: "sp-scroll" }, el("div", { class: "sp-compare" }, this.srcFig, this.engFig)), this.editEl);
     this.engEl.addEventListener("click", (e) => this._onEngClick(e));
   }
   openSheet(n) {
@@ -1062,10 +1088,12 @@ export class ScorePlayer {
   _renderSheet() {
     const sh = this.sheet; if (!sh) return;
     const n = sh.bar, say = this.doubtSay(n, false), flagged = this._isFlagged(n);
-    this.sheetTitle.textContent = `Bar ${n}` + (this.parts.length > 1 ? ` · ${this.myPart}` : "");
-    this.noteText.textContent = say; this.noteEl.hidden = !(flagged && say); this._noteBar = n;
+    this.sheetTitle.textContent = `Bar ${n}`;
+    this.sheetTitle.setAttribute("aria-label", `Bar ${n}` + (this.parts.length > 1 ? `, ${this.myPart}` : ""));
+    this.noteText.textContent = say; this.noteEl.hidden = true; this._noteBar = n;
+    this.whyBtn.hidden = !(flagged && say); this.whyBtn.setAttribute("aria-expanded", "false");
     this.checkBtn.hidden = !flagged;
-    this.nextFlagBtn.hidden = this._flagged().filter((x) => x.bar !== n).length === 0;
+    this.nextFlagBtn.style.visibility = this._flagged().some((x) => x.bar !== n) ? "" : "hidden";
     this.sheetUndo.disabled = !this.ops.length;
     this._drawSource(n);
     this._drawEngraved(n);
@@ -1100,10 +1128,10 @@ export class ScorePlayer {
     this.srcFig.hidden = none;                                      // opened from a file: there is no page
     if (none) return;
     this.srcMsg.textContent = ""; this.srcBox.classList.toggle("sp-page-box", !!crop?.page);
-    this.srcFig.querySelector("figcaption").textContent = crop?.page ? "Your page (the bar could not be found on it)" : "Your page";
+    this.srcFig.setAttribute("aria-label", crop?.page ? "Your page (the bar was not found on it)" : "Your page");
     const imgP = crop ? this._image(crop.key) : null;
-    if (!crop || !imgP) { this.srcCanvas.width = this.srcCanvas.height = 0; this.srcMsg.textContent = "The page is not here yet. It appears when the page has been read."; return; }
-    let img; try { img = await imgP; } catch (e) { this.srcMsg.textContent = "The page picture could not be shown."; return; }
+    if (!crop || !imgP) { this.srcCanvas.width = this.srcCanvas.height = 0; this.srcMsg.textContent = "Page not read yet."; return; }
+    let img; try { img = await imgP; } catch (e) { this.srcMsg.textContent = "Page picture unavailable."; return; }
     if (token !== this._srcToken) return;
     const cw = Math.max(200, this.srcBox.clientWidth || this.srcFig.clientWidth || 320), dpr = Math.min(2, window.devicePixelRatio || 1);
     const sx = crop.page ? 0 : crop.x0, sy = crop.page ? 0 : crop.y0, sw = crop.page ? img.naturalWidth : crop.x1 - crop.x0, sh = crop.page ? img.naturalHeight : crop.y1 - crop.y0;
@@ -1166,18 +1194,46 @@ export class ScorePlayer {
     }
     const rest = !!cur?.rest, enabled = !!cur;
     for (const b of [this.upBtn, this.downBtn, this.sharpBtn, this.flatBtn]) b.disabled = !enabled || rest;
-    for (const b of [...this.lenBtns, this.restBtn, this.delBtn, this.addRestBtn]) b.disabled = !enabled;
+    for (const b of [...this.lenBtns, this.dotBtn, this.restBtn, this.delBtn, this.addRestBtn]) b.disabled = !enabled;
     this.restBtn.disabled = !enabled || rest;
     this.prevBtn.disabled = at <= 0; this.nextBtn.disabled = at < 0 || at >= ev.length - 1;
     // the length of the chosen note and what the bar holds now
     if (cur) {
       const { note, part, measureIdx } = Edit.find(this.workDoc, cur.id), div = Edit.context(part, measureIdx).divisions, q = Edit.lengthOf(note, div);
-      for (const b of this.lenBtns) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.q - q) < 1e-6));
+      const L = Edit.LENGTHS.find((x) => Math.abs(x.q - q) < 1e-6);
+      for (const b of this.lenBtns) b.setAttribute("aria-pressed", String(!!L && Math.abs(+b.dataset.q * (L.dots ? 1.5 : 1) - q) < 1e-6));
+      this.dotBtn.setAttribute("aria-pressed", String(!!L?.dots));
       const f = Edit.fill(this.workDoc, cur.id, this.baseDoc);
-      this.fillEl.textContent = (sh.msg ? sh.msg : `${rest ? "Rest" : Edit.nameOf(note)}.`) + " " + f.text;
+      this.pitchName.textContent = rest ? "" : Edit.nameOf(note).replace(/^([A-G])#/, "$1♯").replace(/^([A-G])b/, "$1♭");
+      this.fillEl.textContent = (sh.msg ? sh.msg + " " : "") + f.text;
       this.fillEl.dataset.ok = String(f.ok); this.fillEl.dataset.diff = String(f.diff);
-    } else this.fillEl.textContent = sh.msg || "";
+      this._showFill(f);
+    } else { this.fillEl.textContent = sh.msg || ""; this.pitchName.textContent = ""; this.fillMark.hidden = true; }
     this.sheetUndo.disabled = !this.ops.length;
+  }
+  // a beat mismatch, shown as the missing (−) or extra (+) note values; nothing when the bar adds up
+  _showFill(f) {
+    const off = !f.ok && Math.abs(f.diff) > 1e-6;
+    this.fillMark.hidden = !off; this.root.dataset.fill = off ? (f.diff > 0 ? "short" : "over") : "ok";
+    if (!off) return;
+    const byQ = new Map(Edit.LENGTHS.map((L) => [L.q, L]));
+    const parts = Edit.decompose(Math.abs(f.diff)).map((q) => byQ.get(q)).filter(Boolean);
+    this.fillMark.innerHTML = `<span aria-hidden="true">${f.diff > 0 ? "−" : "+"}</span>` + parts.map((L) => `<span class="sp-ico" aria-hidden="true">${ICON[LENGTH_ICON[L.type]]}</span>${L.dots ? '<span class="sp-ico sp-dotted" aria-hidden="true">' + ICON.dot + "</span>" : ""}`).join("");
+    this.fillMark.title = f.text; this.fillMark.setAttribute("aria-label", f.text);
+  }
+  // the length a value button gives the chosen note (its dot kept), and the length with the dot toggled
+  _withDot(q, id) {
+    const { note, part, measureIdx } = Edit.find(this.workDoc, id), cur = Edit.LENGTHS.find((x) => Math.abs(x.q - Edit.lengthOf(note, Edit.context(part, measureIdx).divisions)) < 1e-6);
+    const dotted = Edit.LENGTHS.find((x) => x.dots && Math.abs(x.q - q * 1.5) < 1e-6);
+    return cur?.dots && dotted ? dotted.q : q;
+  }
+  _toggledDot(id) {
+    const { note, part, measureIdx } = Edit.find(this.workDoc, id), q = Edit.lengthOf(note, Edit.context(part, measureIdx).divisions);
+    const cur = Edit.LENGTHS.find((x) => Math.abs(x.q - q) < 1e-6);
+    if (cur?.dots) return q / 1.5;
+    const dotted = Edit.LENGTHS.find((x) => x.dots && Math.abs(x.q - q * 1.5) < 1e-6);
+    if (!dotted) throw new Edit.EditError("No dotted value for this note.");
+    return dotted.q;
   }
   _restLengths() {   // an added rest fills what the bar lacks (in as many rests as the list needs), else one quarter
     const f = this.sheet.sel ? Edit.fill(this.workDoc, this.sheet.sel, this.baseDoc) : null;
@@ -1188,7 +1244,10 @@ export class ScorePlayer {
   // ---------- a fix: change the score, engrave it, and play the bar at once
   _fixSel(make) {
     if (!this.sheet?.sel || !this.editable()) return Promise.resolve();
-    return this._enqueue(() => this._fixNow(make(this.sheet.sel)), "Could not make the fix: ");
+    return this._enqueue(() => {
+      let op; try { op = make(this.sheet.sel); } catch (e) { if (e instanceof Edit.EditError) { this._toast(e.message, 2500); return; } throw e; }
+      return this._fixNow(op);
+    }, "Could not make the fix: ");
   }
   async _fixNow(op) {
     const sh = this.sheet; if (!sh) return;
@@ -1196,7 +1255,7 @@ export class ScorePlayer {
     const before = (() => { try { return Edit.nameOf(Edit.find(r.doc, op.id).note); } catch (e) { return ""; } })();
     let sel;
     try { sel = Edit.apply(r.doc, op); } catch (e) {
-      if (e instanceof Edit.EditError) { sh.msg = e.message; this._markSel(); return; }
+      if (e instanceof Edit.EditError) { sh.msg = e.message; this._markSel(); this._toast(e.message, 2500); return; }
       throw e;
     }
     const after = (() => { try { return Edit.nameOf(Edit.find(r.doc, sel || op.id).note); } catch (e) { return ""; } })();
@@ -1238,8 +1297,8 @@ export class ScorePlayer {
     this.checked.add(pi + ":" + n);
     this._drawDoubts();
     const next = this._flagged().find((x) => x.bar > n) || this._flagged()[0];
-    if (next) { this.seekBar(next.bar); this.openSheet(next.bar); this._toast(`Bar ${n} checked. Next: bar ${next.bar}.`, 2500); }
-    else { this.closeSheet(); this._toast(`Bar ${n} checked. No bars left to check.`, 3000); }
+    if (next) { this.seekBar(next.bar); this.openSheet(next.bar); this._toast(`Bar ${n} ✓`, 1500); }
+    else { this.closeSheet(); this._toast("All bars checked ✓", 2500); }
   }
   _nextFlagged() {
     const n = this.sheet?.bar || 0, f = this._flagged(), next = f.find((x) => x.bar > n) || f[0];
@@ -1320,7 +1379,7 @@ export class ScorePlayer {
   _updatePos() {
     if (this.counting) return;
     const b = this.barAt(this.currentQ()), n = this.measures.length;
-    this.posVal.textContent = `${b} / ${n}`;
+    this.posVal.textContent = `${b}\u2009/\u2009${n}`;
     if (this._progBar === b && this._progN === n) return;
     this._progBar = b; this._progN = n;
     this.progFill.style.width = n ? `${(100 * b / n).toFixed(2)}%` : "0";
@@ -1413,7 +1472,7 @@ export class ScorePlayer {
     return pick ? clamp(pick.pitch + tr, 0, 127) : null;
   }
   _onMicStopped() {
-    this.micBtn.setAttribute("aria-pressed", "false"); this.micBtn.textContent = "Check my pitch (microphone)";
+    this.micBtn.setAttribute("aria-pressed", "false"); this.micBtn.setAttribute("aria-label", "Check my pitch with the microphone");
     this.pitchEl.hidden = true;
     this._sizeBar();
   }
@@ -1425,7 +1484,7 @@ export class ScorePlayer {
     try {
       await this.pitchTracker.start();
       if (!this.pitchTracker.active) return;
-      this.micBtn.setAttribute("aria-pressed", "true"); this.micBtn.textContent = "Stop pitch check";
+      this.micBtn.setAttribute("aria-pressed", "true"); this.micBtn.setAttribute("aria-label", "Stop pitch check");
       this.pitchEl.hidden = false;
       this.pitchEl.dataset.state = "idle";
       this.pitchText.textContent = `Listening for ${this.myPart || "your part"}…`;
@@ -1588,7 +1647,7 @@ export class ScorePlayer {
   }
   async copyShareLink(url) {
     url ||= await this._shareUrl(); if (!url) return;
-    try { await navigator.clipboard.writeText(url); this._toast("Practice link copied.", 3500); }
+    try { await navigator.clipboard.writeText(url); this._toast("Link copied", 2500); }
     catch (e) { window.prompt("Copy this practice link:", url); }   // no clipboard (a page inside a frame, as on a Space): copy it by hand
   }
   // the link is made before the tap when it can be, so the share sheet opens within the tap (Safari refuses it later)
@@ -1667,7 +1726,7 @@ export class ScorePlayer {
     return { view: this.view || null, more: this.root.classList.contains("sp-more-open"), playing: this.playing, counting: this.counting, q: this.currentQ(), bar: this.barAt(this.currentQ()), bars: this.measures.length, scale: this.scale, transpose: this.transpose, soundMode: this.soundMode, metronome: this.metronome, micOn: this.pitchTracker.active, loop: { ...this.loop },
       parts: this.parts.map((p) => ({ name: p.name, kind: p.kind, ch: p.ch, program: this._programOf(p), vol: p.vol, solo: p.solo, mute: p.mute, gain: this.gainOf(p), pan: p.pan, notes: p.notes.length })),
       rms: this.audio.rms(), time: this.audio.seq?.currentTime ?? null, assumed: this.assumed, qbpm: this.tempoMap?.[0]?.bpm, ctxState: this.audio.ctx?.state,
-      onNotes: this.lastOn.length, scrolls: this.scrolls || 0, engrave: this.engrave || null, doubtBoxes: this.wrap.querySelectorAll(".sp-doubtbox").length, omitMarks: this.wrap.querySelectorAll(".sp-omit").length, barH: this.barH || 0, sheet: this.sheet ? { bar: this.sheet.bar, sel: this.sheet.sel } : null, ops: this.ops.length, flagged: this._flagged().map((x) => x.bar), checked: [...this.checked], lastFix: this.lastFix || null, sources: { bars: this.sources.bars.length, matched: this.sources.bars.filter((b) => !b.unmatched).length }, lastExport: this.lastExport || null, lastDownload: this.lastDownload || null, lastCue: this.lastCue, lastPitch: this.lastPitch, lastShareUrl: this.lastShareUrl, lastZip: this.lastZip };
+      onNotes: this.lastOn.length, scrolls: this.scrolls || 0, engrave: this.engrave || null, doubtBoxes: this.wrap.querySelectorAll(".sp-doubtbox").length, omitMarks: +(this.root.dataset.omitted || 0), barH: this.barH || 0, sheet: this.sheet ? { bar: this.sheet.bar, sel: this.sheet.sel } : null, ops: this.ops.length, flagged: this._flagged().map((x) => x.bar), checked: [...this.checked], lastFix: this.lastFix || null, sources: { bars: this.sources.bars.length, matched: this.sources.bars.filter((b) => !b.unmatched).length }, lastExport: this.lastExport || null, lastDownload: this.lastDownload || null, lastCue: this.lastCue, lastPitch: this.lastPitch, lastShareUrl: this.lastShareUrl, lastZip: this.lastZip };
   }
 }
 
