@@ -140,3 +140,19 @@ def test_scan_writes_nothing_outside_private_dir_and_cache_is_swept(tmp_path):
         p.wait(20)
     left = [x.name for x in tmp.iterdir() if not x.name.startswith("pulse-")]  # pulse-*: PulseAudio socket dir made by libfluidsynth, no data
     assert not left, f"private directory not removed at exit: {left}"
+
+
+def test_onnx_runtime_leaves_no_session_file_in_tmpdir(tmp_path):
+    """ONNX Runtime 1.32 writes its telemetry session to $TMPDIR/.ses on import unless ORT_DISABLE_TELEMETRY is set; scorescan sets it."""
+    pytest.importorskip("onnxruntime")
+    env = {k: v for k, v in os.environ.items() if k != "ORT_DISABLE_TELEMETRY"}
+    env["TMPDIR"] = str(tmp_path)
+    subprocess.run([sys.executable, "-c", "import scorescan, onnxruntime"], cwd=ROOT, env=env, check=True, capture_output=True)
+    assert not list(tmp_path.iterdir())
+
+
+def test_the_font_cache_is_built_before_the_server_listens(tmp_path):
+    pytest.importorskip("matplotlib")
+    env = {**os.environ, "MPLCONFIGDIR": str(tmp_path)}
+    subprocess.run([sys.executable, "-c", "import app; app.warm_matplotlib()"], cwd=ROOT, env=env, check=True, capture_output=True)
+    assert list(tmp_path.glob("fontlist-*.json"))

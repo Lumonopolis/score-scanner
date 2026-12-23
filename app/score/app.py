@@ -552,6 +552,17 @@ def build() -> gr.Blocks:
     return demo
 
 
+def warm_matplotlib() -> None:
+    """Gradio switches matplotlib's backend around every event; the first switch builds the font cache on the event loop and stalls every
+    request (about 10 s on macOS, 0.3 s on Debian). Build it before the server listens."""
+    try:
+        import matplotlib
+        matplotlib.use("agg")
+        import matplotlib.font_manager  # noqa: F401
+    except ImportError:
+        pass
+
+
 def warm_engine() -> None:
     """Load the recognition models in the background so the first upload does not wait for them."""
     import threading
@@ -571,6 +582,7 @@ if __name__ == "__main__":
     from scorescan import selfcheck
 
     selfcheck.log(Path(__file__).parent)
+    warm_matplotlib()
     warm_engine()
     build().launch(server_name=os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1"),
                    server_port=int(os.environ.get("PORT", "7860")), **launch_kwargs())
