@@ -98,6 +98,10 @@ def match(reader, plan, n_measures: int) -> tuple[list | None, str, str]:
             got = attempt("voice staves + missing barlines", lambda: layout.add_missing_barlines(page.binary, systems, base, vslots, n_measures - total))
             if got:
                 return got, "voice staves + missing barlines", ""
+        if 0 < total - n_measures <= 4:   # a courtesy key or time signature after a system's last barline
+            got = attempt("voice staves, courtesy signatures joined", lambda: layout.merge_courtesy_ends(page.binary, systems, base, vslots))
+            if got:
+                return got, "voice staves, courtesy signatures joined", ""
     for name, fn in (("every staff", lambda: each(allslots)),
                      ("voice staves without the note-head test", lambda: each(vslots, False)),
                      ("joined stroke", lambda: [layout.barlines(page.binary, s) for s in systems]),

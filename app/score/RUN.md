@@ -70,6 +70,7 @@ python app.py        # http://127.0.0.1:7860
 ```bash
 pip install -r requirements-test.txt && python -m playwright install chromium webkit
 python -m pytest tests -q
+docker build -f tests/Dockerfile.debian -t scorescan-tests . && docker run --rm -v "$PWD/../..":/repo:ro -w /repo/app/score scorescan-tests python -m pytest tests -q -p no:cacheprovider --ignore=tests/ui   # the same tests on Debian, as on the Space
 ```
 Tests that need an engine are skipped, with the reason, when `COPISTERIA_DIR`, `COPISTA_PYTHON` or `SMS_PYTHON` is not set.
 The browser tests (`tests/ui`) start the app with a stand-in engine. `python tests/ui/run_flows.py mobile desktop` runs the

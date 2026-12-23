@@ -470,6 +470,18 @@ def add_missing_barlines(binary: np.ndarray, systems: list[list[Staff]], bars: l
     return out
 
 
+def merge_courtesy_ends(binary: np.ndarray, systems: list[list[Staff]], bars: list[list[float]], slots: list[int]) -> list[list[float]]:
+    """Join a system's last segment to the bar before it when the staff runs on past the last barline with no closing
+    stroke (a courtesy key, time or clef change). Only for pages with more bars than the score; the caller checks totals."""
+    out = [list(b) for b in bars]
+    for si, (system, b) in enumerate(zip(systems, bars)):
+        staves = [system[k] for k in slots]
+        sp = staves[0].space
+        if len(b) >= 3 and b[-1] - b[-2] <= 12 * sp and all(_coverage_near(binary, st, b[-1] - 0.2 * sp, 0.3 * sp) < 0.5 for st in staves):
+            out[si] = b[:-2] + [b[-1]]
+    return out
+
+
 def staff_space(page: Page) -> float:
     """Median staff space (pixels between two staff lines) of the page."""
     return float(np.median([st.space for st in page.staves]))

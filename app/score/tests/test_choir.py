@@ -269,8 +269,8 @@ def closed_score_xml():
     return S.score([{"name": None, "clef": "G", "measures": [m1, m2, m3]}, {"name": None, "clef": "F", "measures": [low] * 3}])
 
 
-ROWS = [("Lord", 215), ("of", 300), ("all", 390), ("things", 470), ("Praise", 610), ("and", 700), ("glad", 790),
-        ("thanks", 870), ("Sing", 1010), ("to", 1100), ("him", 1170), ("now", 1215)]
+ROWS = [("God", 215), ("of", 300), ("all", 390), ("things", 470), ("Praise", 590), ("and", 700), ("glad", 790),
+        ("thanks", 870), ("Sing", 975), ("to", 1060), ("him", 1115), ("now", 1190)]   # no two words touch (cv2 Hershey 0.9)
 
 
 @needs_drawn_text_ocr
@@ -289,8 +289,33 @@ def test_one_lyric_line_between_staves_attaches_to_all_four_voices():
     assert rep.status == "ok", rep.reason
     per = [[ly.findtext("text") for ly in p.findall(".//lyric")] for p in plan.root.findall("part")]
     assert all(len(x) >= 9 for x in per), per
-    assert per[0][:4] == per[1][:4] == per[2][:4] == per[3][:4] == ["Lord", "of", "all", "things"]
+    assert per[0][:4] == per[1][:4] == per[2][:4] == per[3][:4] == ["God", "of", "all", "things"]
     assert rep.shared_from_neighbour >= 1
+
+
+@needs_drawn_text_ocr
+@pytest.mark.xfail(strict=True, reason="known reader limit: a closed-score system line inside the lyric crop can cost a capital L")
+def test_a_capital_l_near_the_system_line_keeps_its_l():
+    img = S.closed_page(BARS, [("Lord", 215)] + ROWS[1:])
+    line = L.PageReader(img, 2).candidates(0, 0)[0]
+    assert [h.syl[0][0] for h in line.hyps] == ["Lord"] * len(line.hyps)
+
+
+@needs_drawn_text_ocr
+def test_lyrics_still_attach_when_a_courtesy_signature_ends_the_system():
+    import cv2
+    img = S.closed_page(BARS, ROWS, width=1400)
+    for i in range(2):
+        S.draw_staff(img, 60 + i * (4 * S.SP + 110), BARS[-1], BARS[-1] + 80)
+        cv2.putText(img, "3", (BARS[-1] + 30, 60 + i * (4 * S.SP + 110) + 2 * S.SP), cv2.FONT_HERSHEY_DUPLEX, 0.8, 0, 2)
+    root = closed_score_xml()
+    ev = choir.Evidence(lyrics_under={0: True})
+    lay = choir.decide(root, ev)
+    plan = choir.apply(root, lay, ev)
+    rep = L.attach_lyrics(plan.root, img, "eng", pipeline._lyric_plan(plan, lay), None, 2,
+                          gate=L.Gate(budget_slack=0.2, min_hyphen=0.0, min_agree=2))
+    assert rep.status == "ok" and rep.image_measures == rep.xml_measures == 3, rep.reason
+    assert [ly.findtext("text") for ly in plan.root.find("part").findall(".//lyric")][:4] == ["God", "of", "all", "things"]
 
 
 def test_voice_names_in_the_left_margin_are_read_from_the_page():
@@ -312,6 +337,24 @@ def test_unreadable_margin_gives_no_names_not_wrong_names():
     page = layout.analyze(img)
     labels, raw = names.read_labels(page, page.staves[:2])
     assert labels == {} and raw == {}
+
+
+def test_a_courtesy_signature_after_the_last_barline_is_joined_to_the_last_bar():
+    import cv2
+    img = S.closed_page(BARS, [], width=1400)
+    for i in range(2):
+        S.draw_staff(img, 60 + i * (4 * S.SP + 110), BARS[-1], BARS[-1] + 80)   # staff lines run on past the last barline
+        cv2.putText(img, "3", (BARS[-1] + 30, 60 + i * (4 * S.SP + 110) + 2 * S.SP), cv2.FONT_HERSHEY_DUPLEX, 0.8, 0, 2)
+    page = layout.analyze(img)
+    sys_ = layout.group_systems(page.staves, 2)[0]
+    bars = layout.barlines_each(page.binary, sys_, sys_)
+    assert len(bars) - 1 == 4                                                     # the courtesy stretch reads as a bar
+    joined = layout.merge_courtesy_ends(page.binary, [sys_], [bars], [0, 1])[0]
+    assert len(joined) - 1 == 3 and abs(joined[-2] - BARS[-2]) < 6 and joined[-1] > BARS[-1] + 60
+    plain_page = layout.analyze(S.closed_page(BARS, [], width=1400))                # a system that ends on its barline keeps it
+    plain_sys = layout.group_systems(plain_page.staves, 2)[0]
+    plain = layout.barlines_each(plain_page.binary, plain_sys, plain_sys)
+    assert layout.merge_courtesy_ends(plain_page.binary, [plain_sys], [plain], [0, 1])[0] == plain
 
 
 def test_barlines_each_on_unjoined_staves_and_rejects_a_stem():

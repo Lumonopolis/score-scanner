@@ -215,7 +215,8 @@ def test_audio_check_passes_on_rendered_tracks_with_a_silent_bar(tmp_path):
     # count-in (2 s) + bar 1 (2 s) + silent bar (2 s) + bar 3 (2 s): the silent bar shows as a gap between two segments
     segs = t["audio_check"]["audio_segments"]
     assert len(segs) == 2 and segs[-1][1] > 7.5
-    assert segs[1][0] - segs[0][1] > 1.0
+    # the first note's reverb rings into the silent bar (4 to 6 s): 0.5 s with FluidSynth 2.3, 1.1 s with 2.6
+    assert segs[0][1] <= 5.5 and abs(segs[1][0] - 6.0) < 0.15
 
 
 def test_audio_check_fails_loudly_when_audio_and_score_disagree(tmp_path):

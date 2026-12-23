@@ -1,0 +1,9 @@
+# Debian bookworm with the hosted Space's pinned packages, for checking test results off macOS (RUN.md, Tests).
+FROM python:3.12-slim-bookworm
+ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+COPY packages.txt space_gpu/requirements.txt /tmp/
+RUN apt-get update && xargs -a /tmp/packages.txt apt-get install -y --no-install-recommends \
+ && apt-get install -y --no-install-recommends git ca-certificates libatomic1 && rm -rf /var/lib/apt/lists/*
+RUN grep -vE "^(torch|torchvision|spaces|sheet-model)" /tmp/requirements.txt > /tmp/req.txt \
+ && pip install -r /tmp/req.txt pytest==9.2.0 playwright==1.66.1 verovio==6.5.0 \
+ && playwright install --with-deps chromium && rm -rf /var/lib/apt/lists/*
