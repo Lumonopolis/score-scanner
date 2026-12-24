@@ -51,16 +51,16 @@ Audiveris: their published outputs through the same scorer.
 
 ## 3. Lyrics (813 held-out real-print lines)
 
-813 held-out lines from 44 real Mutopia pieces across clean prints, scans, and phone photos in English, German, Latin, and French. Thresholds were fitted on a separate 1,260-line dev split by piece. The line set and the benchmark scripts are not part of this repository.
+813 held-out lines from 44 real Mutopia pieces across clean prints, scans, and phone photos in English, German, Latin, and French. Thresholds were fitted on a separate 1,260-line dev split by piece. Read by the shipped reader, wide-gap segment readings included (rebuilt and re-read 2026-12-23). The line set and the benchmark scripts are not part of this repository.
 
 | Split | Lines | Lines shown | Shown syllables right | Unmarked syllables right | Exact lines shown |
 |---|---:|---:|---:|---:|---:|
-| Clean print | 271 | 89.3% | 98.99% | 99.66% | 94.2% |
-| Scan | 271 | 88.9% | 98.83% | 99.53% | 94.2% |
-| Phone photo | 271 | 73.8% | 98.78% | 99.61% | 92.0% |
-| **All test lines** | **813** | **84.0%** | **98.87%** | **99.60%** | **93.6%** |
+| Clean print | 271 | 90.8% | 98.63% | 99.57% | 92.7% |
+| Scan | 271 | 91.5% | 98.15% | 99.42% | 91.1% |
+| Phone photo | 271 | 76.4% | 98.15% | 99.27% | 88.9% |
+| **All test lines** | **813** | **86.2%** | **98.32%** | **99.43%** | **91.0%** |
 
-Lines below `p_line < 0.71` are hidden. Individual low-confidence syllables (1.8% of shown syllables) are tinted.
+Lines below `p_line < 0.71` are hidden. Individual low-confidence syllables (1.9% of shown syllables) are tinted.
 
 ## 4. Known limits
 

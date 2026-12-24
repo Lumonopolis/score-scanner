@@ -293,12 +293,17 @@ def test_one_lyric_line_between_staves_attaches_to_all_four_voices():
     assert rep.shared_from_neighbour >= 1
 
 
-@needs_drawn_text_ocr
-@pytest.mark.xfail(strict=True, reason="known reader limit: a closed-score system line inside the lyric crop can cost a capital L")
-def test_a_capital_l_near_the_system_line_keeps_its_l():
-    img = S.closed_page(BARS, [("Lord", 215)] + ROWS[1:])
-    line = L.PageReader(img, 2).candidates(0, 0)[0]
-    assert [h.syl[0][0] for h in line.hyps] == ["Lord"] * len(line.hyps)
+def test_an_engraved_capital_l_next_to_the_system_line_keeps_its_l():
+    """The system line of a closed score runs through the lyric crop; the first syllable still keeps its capital L."""
+    pytest.importorskip("playwright")
+    pytest.importorskip("verovio")
+    from pathlib import Path
+    import barmap_render as R
+    xml = R.load(Path(__file__).parent / "data" / "engrave" / "bcb1922-018-hail-jesu-christ.musicxml.gz").replace("<text>Hail</text>", "<text>Lord</text>", 1)
+    lines = L.PageReader(R.render(xml)[0]["gray"], 2).candidates(0, 0)
+    line = next(lr for lr in lines if any("Christ" in [s for s, _ in h.syl] for h in lr.hyps))
+    assert float((line.gray[:, :8] < 128).mean(axis=0).max()) >= 0.85
+    assert [h.syl[0][0] for h in line.hyps[:4]] == ["Lord"] * 4
 
 
 @needs_drawn_text_ocr

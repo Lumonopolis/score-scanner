@@ -31,7 +31,7 @@ Handwritten scores are not supported. To run it yourself, see [RUN.md](app/score
 | 531 choral PDF pages (CPDL) | 94.3% of notes right |
 | 81 iPhone photos (Gregology; also the second engine's test set) | 99.7% of notes right |
 | 31 pages of the Sheetly OMR benchmark: clean / as phone photos | 95.8% / 94.5% note F1 |
-| 813 printed lyric lines (Mutopia) | 84% shown, with 98.9% of their syllables right |
+| 813 printed lyric lines (Mutopia) | 86% shown, with 98.3% of their syllables right |
 
 Methods and full tables: [BENCHMARKS.md](app/score/BENCHMARKS.md).
 
