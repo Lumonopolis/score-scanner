@@ -26,4 +26,6 @@ Photograph a choir score and practice your part in the browser. No account.
 - Tints the bars it is unsure of. Tap one to compare it with your page and fix it.
 - Exports MusicXML, MIDI, MP3, an MP3 per part, and links that open the score with your fixes.
 
+[Watch a 38-second rehearsal](https://lumonopolis.github.io/score-scanner/showcase/)
+
 Handwritten scores are not supported. Uploads are deleted within 35 minutes. Code, benchmarks and licenses: [github.com/Lumonopolis/score-scanner](https://github.com/Lumonopolis/score-scanner).

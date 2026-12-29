@@ -36,6 +36,7 @@ SF_CANDIDATES = [
 DEFAULT_BPM = 90.0
 VOICE_PROGRAM = 53  # Voice Oohs (pans cleanly; Choir Aahs samples are pre-panned stereo)
 PIANO_PROGRAM = 0  # Acoustic Grand
+VIOLA_PROGRAM = 41
 CLICK_HI, CLICK_LO = 76, 77  # GM percussion: Hi / Low Wood Block
 
 
@@ -60,6 +61,8 @@ class PartInfo:
     staves: int
     kind: str  # "voice" | "keyboard"
     notes: list = field(default_factory=list)  # (start_ql, dur_ql, midi)
+    has_lyrics: bool = False
+    clef: str = ""
 
 
 @dataclass
@@ -78,7 +81,37 @@ class ScoreModel:
         return [p for p in self.parts if p.kind == "keyboard"]
 
 
-_KEYBOARD = re.compile(r"piano|klavier|keyboard|organ|orgel|accomp|pianoforte|clavier|cembalo|harp", re.I)
+_KEYBOARD = re.compile(r"piano|klavier|keyboard|organ|orgel|accomp|pianoforte|clavier|cembalo|harp|harpsichord|celesta", re.I)
+_GENERIC_STAFF = re.compile(r"^(treble|bass|alto|tenor)?\s*staff(\s*\d+)?$", re.I)
+_VOICE_NAME = re.compile(r"\b(voice|soprano|alto|tenor|bass|sopran|alt|chor|choir|stimme|descant|baritone|mezzo|contralto|cantus|altus|bassus|vocals?|singer)\b", re.I)
+_INSTRUMENT_PROGRAMS = (
+    (re.compile(r"\b(contrabass|double\s+bass|string\s+bass|kontrabass|contrebasse)\b|\b(?:cb|db)\.", re.I), 43),
+    (re.compile(r"\b(violin|violine|violino|violon|vln|fiddle|geige)\b|\bvl\.", re.I), 40),
+    (re.compile(r"\b(viola|vla|bratsche)\b", re.I), 41),
+    (re.compile(r"\b(cello|violoncello|violoncelle|vlc|vc)\b", re.I), 42),
+    (re.compile(r"\b(trumpet|trompete|trompette|tromba|trp|tpt|cornet)\b", re.I), 56),
+    (re.compile(r"\b(oboe|hautbois|cor\s+anglais|english\s+horn)\b|\bob\.", re.I), 68),
+    (re.compile(r"\b(clarinet|klarinette|clarinette|clarinetto|clar)\b|\bcl\.", re.I), 71),
+    (re.compile(r"\b(flute|flöte|flûte|flauto|piccolo)\b|\bfl\.", re.I), 73),
+)
+
+
+def part_program(part: PartInfo, voice_program: int = VOICE_PROGRAM) -> int:
+    """GM program for a part: named instruments to their preset, voices/lyrics to voice_program, C3 to Viola, else Piano."""
+    name = (part.name or "").strip()
+    if part.kind == "keyboard" or _KEYBOARD.search(name):
+        return PIANO_PROGRAM
+    for rx, prog in _INSTRUMENT_PROGRAMS:
+        if rx.search(name):
+            return prog
+    is_voice = bool(part.has_lyrics) or (not _GENERIC_STAFF.match(name) and bool(_VOICE_NAME.search(name)))
+    if part.staves > 1 and not is_voice:
+        return PIANO_PROGRAM
+    if is_voice:
+        return voice_program
+    if part.clef == "C3":
+        return VIOLA_PROGRAM
+    return PIANO_PROGRAM
 
 
 def load_score(xml: bytes) -> ScoreModel:
@@ -96,6 +129,17 @@ def load_score(xml: bytes) -> ScoreModel:
         os.unlink(tmp)
     root = etree.fromstring(xml)
     names = {sp.get("id"): (sp.findtext("part-name") or "") for sp in root.findall(".//score-part")}
+    clefs: dict[str, str] = {}
+    clefs_by_idx: list[str] = []
+    for pt_el in root.findall("part"):
+        cl = pt_el.find(".//clef")
+        tag = ""
+        if cl is not None:
+            sign = (cl.findtext("sign") or "").strip()
+            line = (cl.findtext("line") or "").strip()
+            tag = f"{sign}{line}" if sign and line else sign
+        clefs[pt_el.get("id") or ""] = tag
+        clefs_by_idx.append(tag)
     explicit_tempo = bool(root.findall(".//sound[@tempo]")) or bool(root.findall(".//metronome"))
 
     groups: list[list] = []
@@ -113,7 +157,8 @@ def load_score(xml: bytes) -> ScoreModel:
         has_lyrics = any(n.lyrics for p in ps for n in p.recurse().notes)
         staves = len(ps)
         kind = "keyboard" if (staves > 1 or _KEYBOARD.search(name or "")) and not has_lyrics else "voice"
-        info = PartInfo(i, name, base, staves, kind)
+        clef = clefs.get(base) or (clefs_by_idx[i] if i < len(clefs_by_idx) else "")
+        info = PartInfo(i, name, base, staves, kind, has_lyrics=has_lyrics, clef=clef)
         for p in ps:
             q = p.stripTies()
             for n in q.recurse().notes:
@@ -200,7 +245,7 @@ def build_midi(model: ScoreModel, spec: MixSpec, tempo_scale: float = 1.0, bpm: 
         pm.instruments.append(drum)
     others = [p for p in spec.include if p is not spec.solo and p.kind == "voice"]
     for p in spec.include:
-        inst = pretty_midi.Instrument(program=PIANO_PROGRAM if p.kind == "keyboard" else voice_program,
+        inst = pretty_midi.Instrument(program=part_program(p, voice_program),
                                       name=p.name)
         if spec.solo is None:
             vol, pan = 100, 0.0

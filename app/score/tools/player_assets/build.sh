@@ -9,5 +9,6 @@ mkdir -p "$OUT"
 npx esbuild audio-entry.js --bundle --format=esm --minify --target=es2022 --outfile="$OUT/audio-engine.js" --legal-comments=none
 cp node_modules/spessasynth_lib/dist/spessasynth_processor.min.js "$OUT/"
 cp node_modules/verovio/dist/verovio-toolkit-wasm.js "$OUT/"
-node build_soundfont.mjs "$SF2" "$OUT/choir-piano.sf3" 5
+node build_soundfont.mjs "$SF2" "$OUT/choir-piano.sf3" 5 core
+node build_soundfont.mjs "$SF2" "$OUT/instruments.sf3" 5 instruments
 ls -la "$OUT"

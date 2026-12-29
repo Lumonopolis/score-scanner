@@ -117,9 +117,11 @@ def test_check_and_fix_flow(browser, server, message, size, tmp_path):
     assert d["sources"]["matched"] == 14 and d["bars"] == 14
     # the counter: bars to check in my part (Soprano): 3 and 11; bar 7 is the Alto's
     assert d["flagged"] == [3, 11] and d["doubtBoxes"] == 2
-    assert p.get_attribute(".sp", "data-to-check") == "2"
+    if size == "desktop":
+        tap(p, ".sp-checks > summary")
+    assert "2 bars to check in Soprano" in p.text_content(".sp-legend")
     tap(p, ".sp-voice[data-part=Alto]")
-    assert dbg(p)["flagged"] == [3, 7, 11] and p.get_attribute(".sp", "data-to-check") == "3"
+    assert dbg(p)["flagged"] == [3, 7, 11] and "3 bars to check in Alto" in p.text_content(".sp-legend")
     tap(p, ".sp-voice[data-part=Soprano]")
     p.wait_for_function("scorePlayer.debug().flagged.length === 2")
     shot(p, size, "01-tinted-bars")
@@ -128,11 +130,7 @@ def test_check_and_fix_flow(browser, server, message, size, tmp_path):
     tap_center(p, ".sp-doubtbox[data-bar='3']")
     p.wait_for_selector(".sp-sheet:not([hidden])")
     p.wait_for_function("scorePlayer.lastCrop && scorePlayer.lastCrop.bar === 3")
-    assert "Bar 3" in p.inner_text(".sp-sheet-title") and p.locator(".sp-note").is_hidden()     # the reason is one tap away, not a banner
-    tap(p, ".sp-why")
-    assert "may be misread" in p.inner_text(".sp-note-text")
-    tap(p, ".sp-why")
-    assert p.locator(".sp-note").is_hidden()
+    assert "Bar 3" in p.inner_text(".sp-sheet-title") and p.inner_text(".sp-note-text") == "Readings disagree"
     crop = p.evaluate("scorePlayer.lastCrop")
     assert crop["key"] == "p1s0" and not crop["page"] and crop["w"] >= 200 and crop["h"] >= 90   # readable: at least 200 x 90 css px
     ink = p.evaluate("(() => { const c = document.querySelector('.sp-src-canvas'); const g = c.getContext('2d'); const d = g.getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 110) dark++; return dark / (d.length / 4); })()")
@@ -158,7 +156,7 @@ def test_check_and_fix_flow(browser, server, message, size, tmp_path):
     p.wait_for_function("scorePlayer.debug().ops === 1")
     p.wait_for_function("scorePlayer.debug().playing")                # the bar plays at once
     now = notes_of(p.evaluate("scorePlayer.workXml()"), 0, 3)[0]
-    assert (now[0], now[2]) != (note0[0], note0[2]) and "→" in p.text_content(".sp-fill")
+    assert (now[0], now[2]) != (note0[0], note0[2]) and "→" in p.inner_text(".sp-fill")
     shot(p, size, "03-pitch-fixed")
     p.wait_for_function("!scorePlayer.debug().playing", timeout=15000)   # one bar, then it stops
     tap(p, ".sp-flat")
@@ -169,35 +167,37 @@ def test_check_and_fix_flow(browser, server, message, size, tmp_path):
     # 3. fix a length: shorter note, the bar is short, a rest of the missing length makes it add up again
     tap(p, ".sp-len[data-q='1']")
     p.wait_for_function("scorePlayer.debug().ops === 3")
-    assert "short by" in p.text_content(".sp-fill") and p.locator(".sp-fill").get_attribute("data-ok") == "false"
-    assert p.locator(".sp-fill-mark").is_visible() and p.get_attribute(".sp", "data-fill") == "short"
+    assert p.inner_text(".sp-fill") == "Short by ¼" and p.locator(".sp-fill").get_attribute("data-ok") == "false"
     shot(p, size, "04-length-fixed-bar-short")
     tap(p, ".sp-addrest")
     p.wait_for_function("scorePlayer.debug().ops === 4")
-    assert "adds up" in p.text_content(".sp-fill") and p.locator(".sp-fill").get_attribute("data-ok") == "true" and p.locator(".sp-fill-mark").is_hidden()
+    assert p.inner_text(".sp-fill") == "Rest added" and p.locator(".sp-fill").get_attribute("data-ok") == "true"
     shot(p, size, "05-bar-adds-up")
     ms = notes_of(p.evaluate("scorePlayer.workXml()"), 0, 3)
     assert ms[0][3] == note0[3] // 2 and any(n[0] is None for n in ms)       # the note got half as long; a rest was added
-    assert "4 fixes" in p.get_attribute(".sp-undo-chip", "aria-label") and p.inner_text(".sp-undo-chip") == "4"
+    assert "Undo 4 fixes" in p.inner_text(".sp-undo-chip")
 
     # 4. undo twice: the rest and the length are back to what they were
     tap(p, ".sp-sheet-undo")
     p.wait_for_function("scorePlayer.debug().ops === 3")
     tap(p, ".sp-sheet-undo")
     p.wait_for_function("scorePlayer.debug().ops === 2")
-    assert notes_of(p.evaluate("scorePlayer.workXml()"), 0, 3)[0][3] == note0[3] and "adds up" in p.text_content(".sp-fill")
+    assert notes_of(p.evaluate("scorePlayer.workXml()"), 0, 3)[0][3] == note0[3] and p.locator(".sp-fill").get_attribute("data-ok") == "true"
     shot(p, size, "06-undone")
 
     # 5. mark as checked: the tint goes, the counter drops, the next tinted bar opens
     tap(p, ".sp-check-bar")
     p.wait_for_function("scorePlayer.debug().flagged.length === 1")
     assert dbg(p)["flagged"] == [11] and dbg(p)["sheet"]["bar"] == 11
-    assert p.locator(".sp-doubtbox[data-bar='3']").count() == 0 and p.get_attribute(".sp", "data-to-check") == "1"
+    assert p.locator(".sp-doubtbox[data-bar='3']").count() == 0 and "1 bar to check in Soprano" in p.text_content(".sp-legend")
     shot(p, size, "07-checked-next-bar")
     tap(p, ".sp-check-bar")
     p.wait_for_function("scorePlayer.debug().flagged.length === 0")
-    assert p.locator(".sp-sheet").is_hidden() and p.get_attribute(".sp", "data-to-check") == "0"
+    assert p.locator(".sp-sheet").is_hidden() and "No bars left to check" in p.text_content(".sp-legend")
+    assert p.locator(".sp-checked").count() == 1
     shot(p, size, "08-all-checked")
+    p.locator(".sp-checked").wait_for(state="detached", timeout=3500)
+    assert "Checked in Soprano: 3, 11." in p.text_content(".sp-legend")
 
     # 6. the MusicXML download carries the fixes (the two that are left) and none of the editor's ids
     if p.locator(".sp-dl-xml").is_hidden():                     # on a phone the downloads are in the practice sheet
@@ -235,7 +235,7 @@ def test_other_voices_are_not_edited_and_my_part_follows_the_choice(browser, ser
     tap(p, ".sp-voice[data-part=Bass]")
     p.evaluate("scorePlayer.openSheet(2)")
     p.wait_for_function("scorePlayer.lastCrop && scorePlayer.lastCrop.bar === 2")
-    assert "Bass" in p.get_attribute(".sp-sheet-title", "aria-label")
+    assert "Bass" in p.inner_text(".sp-sheet-title")
     first = p.evaluate("scorePlayer.debug().sheet.sel")
     base = p.evaluate("scorePlayer.baseXml")
     tap(p, ".sp-down")
@@ -252,7 +252,7 @@ def test_a_tinted_bar_during_playback_moves_playback_and_opens_when_paused(brows
     p.evaluate("(async () => { scorePlayer.countIn = false; await scorePlayer.play(); })()")
     p.wait_for_function("scorePlayer.debug().playing")
     tap_center(p, ".sp-doubtbox[data-bar='3']")
-    assert p.locator(".sp-sheet").is_hidden() and "Pause" in p.inner_text(".sp-toast")
+    assert p.locator(".sp-sheet").is_hidden() and "Pause, then tap" in p.inner_text(".sp-toast")
     p.wait_for_function("scorePlayer.debug().bar === 3 && scorePlayer.debug().playing", timeout=3000)   # the sequencer takes the new time a moment later
     p.click(".sp-play")
     tap_center(p, ".sp-doubtbox[data-bar='3']")
@@ -261,4 +261,24 @@ def test_a_tinted_bar_during_playback_moves_playback_and_opens_when_paused(brows
     p.wait_for_function("scorePlayer.debug().playing && scorePlayer.debug().bar === 3")
     p.wait_for_function("!scorePlayer.debug().playing", timeout=15000)   # one bar, then it stops
     assert dbg(p)["bar"] == 3
+    p.context.close()
+
+
+def test_first_bar_badge_clears_previous_lyrics(browser, server):
+    import gzip
+    import json
+
+    path = ROOT / "tests/data/engrave/bcb1922-015-all-my-heart.musicxml.gz"
+    msg = json.dumps({"kind": "final", "scan": 1, "xml": gzip.decompress(path.read_bytes()).decode(),
+                      "doubts": {"bars": [{"bar": 14}, {"bar": 15}]}})
+    p = open_player(browser, server, msg, "mobile")
+    tap(p, ".sp-voice[data-part=Alto]")
+    p.evaluate("scorePlayer.queue")
+    p.wait_for_selector(".sp-doubtbox[data-bar='14']")
+    positions = p.evaluate("""() => {
+      const lyric = [...document.querySelectorAll('.sp-score g.syl text')].find(t=>t.textContent.includes('born'));
+      return [lyric.getBoundingClientRect().bottom, ...[14,15].map(n=>
+        document.querySelector('.sp-doubtbox[data-bar="'+n+'"] .sp-doubt-badge').getBoundingClientRect().top)];
+    }""")
+    assert positions[0] < min(positions[1:]), positions
     p.context.close()

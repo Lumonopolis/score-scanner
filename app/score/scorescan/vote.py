@@ -918,7 +918,11 @@ def syllable_counts(reader, plan, n_measures: int) -> dict | None:
         return None
     out: dict = {}
     first = 0
+    incomplete = getattr(reader, "incomplete_systems", set())
     for si, b in enumerate(bars):
+        if si in incomplete:
+            first += len(b) - 1
+            continue
         sp = reader.systems[si][0].space
         for slot in slots:
             line = next((ln for ln in reader.lines(si, slot) if ln), None)

@@ -7,7 +7,7 @@ cp "$SC/space_gpu/app.py" "$SC/space_gpu/requirements.txt" "$SC/space_gpu/packag
 cp "$SC/app.py" "$OUT/scorescan_app.py"; perl -pi -e 's/^import app  # noqa/import scorescan_app as app  # noqa/' "$OUT/app.py"
 cp -r "$SC/scorescan" "$OUT/"; cp -r "$SC/static/score_player" "$OUT/static/"
 mkdir -p "$OUT/lyricreader" && cp "$SC"/lyricreader/*.py "$OUT/lyricreader/" && { [ -d "$SC/lyricreader/model" ] && cp -r "$SC/lyricreader/model" "$OUT/lyricreader/" || echo "no trained lyric model: lyrics are read with Tesseract"; }
-printf '%s filter=lfs diff=lfs merge=lfs -text\n' "*.jpg" "*.png" "*.sf2" "*.sf3" "*.onnx" "*.wasm" "*.gz" "static/score_player/vendor/*.js" > "$OUT/.gitattributes"
+printf '%s filter=lfs diff=lfs merge=lfs -text\n' "*.jpg" "*.png" "*.sf2" "*.sf3" "*.onnx" "*.wasm" "*.npz" "*.gz" "static/score_player/vendor/*.js" > "$OUT/.gitattributes"
 cp -r "$SC/tests/data/satb" "$OUT/tests/data/"; cp "$SC/soundfonts/LICENSES.md" "$OUT/soundfonts/"; cp -r "$SC/LICENSES" "$OUT/"
 find "$OUT" -name __pycache__ -prune -exec rm -rf {} +
 echo "Space repo in $OUT (sdk: gradio). Push: git -C $OUT init && git remote add space https://huggingface.co/spaces/<owner>/<name> && git add -A && git commit -m init && git push space HEAD:main"

@@ -4,16 +4,38 @@
 //
 // Licences: Verovio LGPL-3.0, spessasynth Apache-2.0, lamejs LGPL-3.0, FluidR3_GM soundfont MIT (see vendor/LICENSES.md).
 import { readSmf, writeSmf } from "./smf.js";
+import { choir, pitchPipe, metronome, speedRod, hairpin, noteValue, highlight } from "./stand.js";
 import * as Edit from "./edit.js";
 import { makeZip } from "./zip.js";
 import { PitchTracker, comparePitch, detectPitch, midiName } from "./pitch.js";
 
 const BASE = new URL(".", import.meta.url).href;
 const SF_URL = BASE + "vendor/choir-piano.sf3";
+const INST_SF_URL = BASE + "vendor/instruments.sf3";
 const PROCESSOR_URL = BASE + "vendor/spessasynth_processor.min.js";
-const VOICE_PROGRAM = 53, PIANO_PROGRAM = 0, CLICK_PROGRAM = 115, CLICK_CH = 15;
-const PIANO_NAME = /piano|klavier|keyboard|organ|orgel|accomp|pianoforte|clavier|cembalo|harp/i;
-const VOICE_NAME = /voice|soprano|alto|tenor|bass|sopran|alt\b|chor|choir|stimme|descant/i;
+const VOICE_PROGRAM = 53, PIANO_PROGRAM = 0, VIOLA_PROGRAM = 41;
+const CORE_PROGRAMS = new Set([PIANO_PROGRAM, VOICE_PROGRAM]);
+const CLICK_PROGRAM = 0, CLICK_CH = 9, CLICK_HI = 76, CLICK_LO = 77;
+const PIANO_NAME = /piano|klavier|keyboard|organ|orgel|accomp|pianoforte|clavier|cembalo|harp|harpsichord|celesta/i;
+const GENERIC_STAFF_NAME = /^(treble|bass|alto|tenor)?\s*staff(\s*\d+)?$/i;
+const VOICE_NAME = /\b(voice|soprano|alto|tenor|bass|sopran|alt|chor|choir|stimme|descant|baritone|mezzo|contralto|cantus|altus|bassus|vocals?|singer)\b/i;
+const INSTRUMENT_PROGRAMS = [
+  [/\b(contrabass|double\s+bass|string\s+bass|kontrabass|contrebasse)\b|\b(?:cb|db)\./i, 43],
+  [/\b(violin|violine|violino|violon|vln|fiddle|geige)\b|\bvl\./i, 40],
+  [/\b(viola|vla|bratsche)\b/i, 41],
+  [/\b(cello|violoncello|violoncelle|vlc|vc)\b/i, 42],
+  [/\b(trumpet|trompete|trompette|tromba|trp|tpt|cornet)\b/i, 56],
+  [/\b(oboe|hautbois|cor\s+anglais|english\s+horn)\b|\bob\./i, 68],
+  [/\b(clarinet|klarinette|clarinette|clarinetto|clar)\b|\bcl\./i, 71],
+  [/\b(flute|flöte|flûte|flauto|piccolo)\b|\bfl\./i, 73],
+];
+function defaultProgramOf({ name = "", clef = "", hasLyrics = false, kind = "voice" }) {
+  if (kind === "piano" || PIANO_NAME.test(name)) return PIANO_PROGRAM;
+  for (const [rx, prog] of INSTRUMENT_PROGRAMS) if (rx.test(name)) return prog;
+  if (hasLyrics || (!GENERIC_STAFF_NAME.test(name) && VOICE_NAME.test(name))) return VOICE_PROGRAM;
+  if (clef === "C3") return VIOLA_PROGRAM;
+  return PIANO_PROGRAM;
+}
 const DEFAULT_QBPM = 90;           // quarter-note BPM assumed when the score has no tempo marking (180 in x/2 meters)
 const EXPORT_RATE = 44100;
 const MAX_HASH_B64 = 40000;
@@ -24,52 +46,13 @@ const $ = (el, sel) => el.querySelector(sel);
 const HEAR = [["equal", "Everyone"], ["loud", "Mine louder"], ["only", "Mine only"], ["without", "Without mine"]];
 const svg = (body, fill = true) => `<svg viewBox="0 0 24 24" width="24" height="24" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}>${body}</svg>`;
 const ICON = {
-  play: svg('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
-  pause: svg('<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>'),
+  rewind: svg('<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.6 13.3a1.6 1.6 0 0 1 0-2.6l7.85-5.33A1 1 0 0 1 19 6.2z"/>'),
   minus: svg('<path d="M6 12h12"/>', false),
   plus: svg('<path d="M12 6v12M6 12h12"/>', false),
-  note: svg('<path d="M9 17.5V6.8l10-2.3v10.6"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.1" r="2.5"/>', false),
-  sliders: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', false),
+  practice: svg('<path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5M10 5V2h4v3"/>', false),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>', false),
-  score: svg('<path d="M7 4.5v15M7 5h13M7 8h13M7 11h13M7 13h13M7 16h13M7 19h13" stroke-width="1.5"/><path d="M4.8 4.5c-1 .4-1.3 1.3-1.3 2.5v2.6c0 1.2-.4 2-1.4 2.4 1 .4 1.4 1.2 1.4 2.4V17c0 1.2.3 2.1 1.3 2.5" stroke-width="1.5"/>', false),
   link: svg('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>', false),
-  flag: svg('<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 16.8v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'),
-  rewind: svg('<path d="M6 5.5v13"/><path d="M18.5 6.5v11a.8.8 0 0 1-1.25.66l-8.1-5.5a.8.8 0 0 1 0-1.32l8.1-5.5a.8.8 0 0 1 1.25.66z"/>', false),
-  fork: svg('<path d="M10 2.5v10a2 2 0 0 0 4 0v-10"/><path d="M12 14.5v4.5"/><circle cx="12" cy="20.6" r="1.6" fill="currentColor" stroke="none"/>', false),
-  mixer: svg('<path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 15h4M10 8h4M16 12h4" stroke-width="3"/>', false),
-  nextflag: svg('<path d="M9 4.5l7.5 7.5-7.5 7.5" stroke="#b86e00" stroke-width="2.6"/>', false),
-  piano: svg('<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M8 5v14M12 5v14M16 5v14"/><path d="M6.6 5v8M10.6 5v8M14.6 5v8" stroke-width="2.6"/>', false),
-  speaker: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>', false),
-  undo: svg('<path d="M8.5 5.5 4 10l4.5 4.5"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/>', false),
-  check: svg('<path d="M5 12.5l5 5 9.5-10.5"/>', false),
-  trash: svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', false),
-  left: svg('<path d="M14.5 6 8.5 12l6 6"/>', false),
-  right: svg('<path d="M9.5 6l6 6-6 6"/>', false),
-  up: svg('<path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5"/>', false),
-  down: svg('<path d="M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5"/>', false),
-  next: svg('<path d="M5.5 6l6 6-6 6M12.5 6l6 6-6 6"/>', false),
-  loop: svg('<path d="M16.5 4l3 3-3 3"/><path d="M4.5 12v-1.5a3.5 3.5 0 0 1 3.5-3.5h11"/><path d="M7.5 20l-3-3 3-3"/><path d="M19.5 12v1.5a3.5 3.5 0 0 1-3.5 3.5H5"/>', false),
-  pick: svg('<path d="M9.5 11.5V5a1.5 1.5 0 0 1 3 0v5.5M12.5 10a1.5 1.5 0 0 1 3 0v1M15.5 10.5a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.3-2.5L5 14.6a1.4 1.4 0 0 1 2.3-1.6L9.5 15"/>', false),
-  mic: svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/>', false),
-  download: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>', false),
-  sharp: svg('<rect x="8.6" y="3.8" width="1.7" height="16.8"/><rect x="13.7" y="3.2" width="1.7" height="16.8"/><path d="M5.8 9.6l12.4-3.1v2.7L5.8 12.3zM5.8 15.7l12.4-3.1v2.7L5.8 18.4z"/>'),
-  flat: svg('<rect x="7.2" y="3.2" width="2.1" height="17.6"/><path d="M9.3 20.8c3.6-1.8 7.9-4.2 7.9-7.6 0-3-3-4-7.9-.9v2.8c3.1-2 4.8-1.6 4.8.2 0 2-2.3 3.8-4.8 5.2z"/>'),
-  gauge: svg('<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="M12 16.5l3.8-4.8"/>', false),
-  metronome: svg('<path d="M9 4h6l3.5 16h-13z"/><path d="M12 15.5l4.5-9.5M7 15.5h10"/>', false),
-  info: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.1"/>', false),
-  whole: svg('<path fill-rule="evenodd" d="M6.6 12.5a5.4 3.5 0 1 0 10.8 0a5.4 3.5 0 1 0-10.8 0zM9.8 12.5a2.2 2.9 0 1 0 4.4 0a2.2 2.9 0 1 0-4.4 0z" transform="rotate(-8 12 12.5)"/>'),
-  half: svg('<path fill-rule="evenodd" transform="rotate(-22 10 16.5)" d="M5.7 16.5a4.3 3.1 0 1 0 8.6 0a4.3 3.1 0 1 0-8.6 0zM7.1 16.5a2.9 1.45 0 1 0 5.8 0a2.9 1.45 0 1 0-5.8 0z"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/>'),
-  quarter: svg('<ellipse cx="10" cy="16.5" rx="4.3" ry="3.1" transform="rotate(-22 10 16.5)"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/>'),
-  eighth: svg('<ellipse cx="10" cy="16.5" rx="4.3" ry="3.1" transform="rotate(-22 10 16.5)"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/><path d="M14.8 3.5c.3 3 4.6 3.9 4.6 7.9 0 1.1-.3 2.1-.8 2.9.2-3-1.8-4.4-3.8-5z"/>'),
-  sixteenth: svg('<ellipse cx="10" cy="16.5" rx="4.3" ry="3.1" transform="rotate(-22 10 16.5)"/><rect x="13.2" y="3.5" width="1.6" height="12.6"/><path d="M14.8 3.5c.3 2.4 4.4 3.3 4.4 6.4 0 .8-.2 1.5-.5 2.1.1-2.4-1.9-3.5-3.9-3.9z"/><path d="M14.8 7.6c.3 2.4 4.4 3.3 4.4 6.4 0 .8-.2 1.5-.5 2.1.1-2.4-1.9-3.5-3.9-3.9z"/>'),
-  dot: svg('<circle cx="12" cy="12.5" r="2.4"/>'),
-  rest: svg('<path d="M10.3 3.5l4.3 4.9-3.5 3.7 4.5 5.1"/><path d="M15.6 17.2c-2.3-1.1-4.7-.2-4.3 1.9.2.9.8 1.5 1.5 1.9"/>', false),
-  addrest: svg('<path d="M3.5 12h6M6.5 9v6"/><path d="M13.3 3.5l4.3 4.9-3.5 3.7 4.5 5.1"/><path d="M18.6 17.2c-2.3-1.1-4.7-.2-4.3 1.9.2.9.8 1.5 1.5 1.9"/>', false),
 };
-const LENGTH_ICON = { whole: "whole", half: "half", quarter: "quarter", eighth: "eighth", "16th": "sixteenth" };
-const VOICE_SHORT = /^(soprano|sopran|alto|alt|tenor|bass|bass?o|baritone|bariton|mezzo)\b\s*(\d*)/i;
-const shortVoice = (name) => { const m = name.match(VOICE_SHORT); if (!m) return null; const w = m[1].toLowerCase();
-  return (w.startsWith("bari") ? "Bar" : w.startsWith("mezzo") ? "Mz" : w[0].toUpperCase()) + (m[2] || ""); };
 
 function sanitizeSvgNode(svgText) {
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
@@ -137,10 +120,29 @@ async function loadWorklet(ctx) {
 
 // ------------------------------------------------------------------ audio engine
 class Audio {
-  constructor() { this.ready = null; this.ctx = null; this.synth = null; this.seq = null; this.sfBuffer = null; this.E = null; }
+  constructor() { this.ready = null; this.ctx = null; this.synth = null; this.seq = null; this.sfBuffer = null; this.instBuffer = null; this.instReady = null; this.E = null; }
   init() {
     if (!this.ready) this.ready = this._init();
     return this.ready;
+  }
+  ensureInstruments() {
+    if (!this.instReady) {
+      this.instReady = (async () => {
+        await this.init();
+        const r = await fetch(INST_SF_URL);
+        if (!r.ok) throw new Error(`instruments soundfont ${r.status}`);
+        const buf = await r.arrayBuffer();
+        this.instBuffer = buf;
+        await this.synth.soundBankManager.addSoundBank(buf.slice(0), "instruments");
+        return buf;
+      })().catch((e) => { this.instReady = null; throw e; });
+    }
+    return this.instReady;
+  }
+  soundBankList() {
+    const list = [{ bankOffset: 0, soundBankBuffer: this.sfBuffer.slice(0) }];
+    if (this.instBuffer) list.push({ bankOffset: 0, soundBankBuffer: this.instBuffer.slice(0) });
+    return list;
   }
   async _init() {
     const [E, sf] = await Promise.all([import(BASE + "vendor/audio-engine.js"), fetch(SF_URL).then((r) => {
@@ -155,10 +157,18 @@ class Audio {
     synth.connect(this.analyser); this.analyser.connect(ctx.destination);
     await synth.soundBankManager.addSoundBank(sf.slice(0), "main");
     await synth.isReady;
-    synth.programChange(CLICK_CH, CLICK_PROGRAM);
     this.ctx = ctx; this.synth = synth;
+    this.setClickChannel();
     this.seq = new E.Sequencer(synth, { skipToFirstNoteOn: false });
     return this;
+  }
+  setClickChannel() {
+    const s = this.synth;
+    if (!s) return;
+    s.midiChannels?.[CLICK_CH]?.setDrums?.(true);
+    s.programChange(CLICK_CH, CLICK_PROGRAM);
+    s.controllerChange(CLICK_CH, 7, 110);
+    s.controllerChange(CLICK_CH, 10, 64);
   }
   rms() {
     if (!this.analyser) return 0;
@@ -174,6 +184,7 @@ class Audio {
     });
     seq.loadNewSongList([{ binary: smf, fileName: "score.mid" }]);
     await done;
+    this.setClickChannel();
   }
 }
 
@@ -197,6 +208,7 @@ export class ScorePlayer {
     this.queue = Promise.resolve();         // serialises score updates and loop changes (both reload the sequencer)
     this._build();
     this._restore();
+    this._soundKeys();
     this._loadFromHash();
     addEventListener("hashchange", () => this._loadFromHash());
     addEventListener("pagehide", () => this.pitchTracker.stop());
@@ -212,106 +224,142 @@ export class ScorePlayer {
   }
 
   // ---------- UI
-  //  toolbar   my part (chips) · Full score · Hear
-  //  main      status, legend, score  |  practice panel (a column on wide screens, a sheet on phones)
-  //  dock      progress · back · play · bar · starting note · speed · more
   _build() {
     const r = this.root; r.classList.add("sp"); r.innerHTML = "";
-    const icon = (name, cls = "sp-ico") => { const s = el("span", { class: cls, "aria-hidden": "true" }); s.innerHTML = ICON[name]; return s; };
+    const icon = (name) => { const s = el("span", { class: "sp-ico", "aria-hidden": "true" }); s.innerHTML = ICON[name]; return s; };
+    const stat = (cls, cap, val) => el("span", { class: `sp-stat ${cls}` }, el("span", { class: "sp-cap" }, cap), val);
     this.statusEl = el("div", { class: "sp-status", role: "status", "aria-live": "polite" });
     // ---- toolbar
     this.voicesEl = el("div", { class: "sp-voices", role: "radiogroup", "aria-label": "My part" });
-    this.fullBtn = el("button", { class: "sp-btn sp-chip sp-full", type: "button", "aria-pressed": "false", "aria-label": "Full score", title: "Full score", onclick: () => this.setView(this.view === "full" ? "part" : "full", true) }, icon("score"), el("span", { class: "sp-full-text" }, "Full score"));
+    this.fullBtn = el("button", { class: "sp-btn sp-chip sp-full", type: "button", "aria-pressed": "false", onclick: () => this.setView(this.view === "full" ? "part" : "full", true) }, "Full score");
     this.hearEl = el("div", { class: "sp-hear", role: "radiogroup", "aria-label": "Hear" },
       ...HEAR.map(([k, label]) => el("button", { class: "sp-btn sp-seg", type: "button", role: "radio", "aria-checked": String(k === "equal"), "data-preset": k, onclick: () => { this._hearChosen = true; this.preset(k); } }, label)));
     this.hearSel = el("select", { class: "sp-hear-sel", "aria-label": "Hear", onchange: () => { this._hearChosen = true; this.preset(this.hearSel.value); } }, ...HEAR.map(([k, label]) => el("option", { value: k }, label)));
-    this.undoChip = el("button", { class: "sp-btn sp-chip sp-undo-chip", type: "button", hidden: true, "aria-label": "Undo the last fix", title: "Undo the last fix", onclick: () => this.undo() }, icon("undo"), el("span", { class: "sp-undo-n" }));
-    this.toolbar = el("div", { class: "sp-toolbar", hidden: true }, this.voicesEl, this.fullBtn,
-      el("div", { class: "sp-hear-box", title: "Hear" }, icon("speaker", "sp-ico sp-hear-ico"), this.hearEl, this.hearSel), this.undoChip);
+    this.hearFace = el("span", { class: "sp-hear-face", "aria-hidden": "true" });
+    this.hearBox = el("div", { class: "sp-hear-box" }, el("span", { class: "sp-tool-cap" }, "Hear"), this.hearEl, this.hearFace, this.hearSel);
+    this.toolbar = el("div", { class: "sp-toolbar", hidden: true }, this.voicesEl, this.fullBtn);
     // ---- dock
-    this.playBtn = el("button", { class: "sp-btn sp-play", type: "button", "aria-label": "Play", disabled: true, onclick: () => this.toggle() }, icon("play"));
+    this.playBtn = el("button", { class: "sp-btn sp-play", type: "button", "aria-label": "Play", disabled: true, onclick: () => this.toggle() }, metronome());
     this.stopBtn = el("button", { class: "sp-btn sp-stop", type: "button", "aria-label": "Back to the start", title: "Back to the start", disabled: true, onclick: () => this.rewind() }, icon("rewind"));
     this.posVal = el("span", { class: "sp-val" }, "–");
-    this.posEl = el("span", { class: "sp-stat sp-pos", "aria-label": "Bar" }, this.posVal);
+    this.posEl = stat("sp-pos", "Bar", this.posVal);
     this.posEl.setAttribute("aria-live", "off");
-    this.cueBtn = el("button", { class: "sp-btn sp-cue", type: "button", "aria-label": "Hear starting note", title: "Hear starting note", disabled: true, onclick: () => this.playCue() }, icon("fork"));
+    this.cueBtn = el("button", { class: "sp-btn sp-cue", type: "button", "aria-label": "Hear starting note", title: "Hear starting note", disabled: true, onclick: () => this.playCue() }, pitchPipe(null, true));
     this.tempo = el("input", { type: "range", min: 40, max: 160, step: 5, value: 100, "aria-label": "Speed in percent", oninput: () => this._setTempo(this.tempo.value / 100) });
+    this.rod = el("div", { class: "sp-rod" }, this.tempo);
     this.tempoOut = el("output", { class: "sp-tempo-out" }, "");
-    this.tempoPct = el("output", { class: "sp-val sp-tempo-pct", "aria-label": "Speed" }, "1×");
+    this.tempoPct = el("output", { class: "sp-val sp-tempo-pct", "aria-label": "Speed" }, "100%");
     this.tempoDown = el("button", { class: "sp-btn sp-tempo-step sp-tempo-down", type: "button", "aria-label": "Slower", onclick: () => this._stepTempo(-0.1) }, icon("minus"));
     this.tempoUp = el("button", { class: "sp-btn sp-tempo-step sp-tempo-up", type: "button", "aria-label": "Faster", onclick: () => this._stepTempo(0.1) }, icon("plus"));
-    this.moreBtn = el("button", { class: "sp-btn sp-morebtn", type: "button", "aria-label": "Practice options and downloads", "aria-expanded": "false", onclick: () => this.toggleMore() }, icon("sliders"));
+    this.moreBtn = el("button", { class: "sp-btn sp-morebtn", type: "button", "aria-label": "Practice options and downloads", "aria-expanded": "false", onclick: () => this.toggleMore() }, icon("practice"));
     this.progFill = el("span", { class: "sp-prog-fill" });
     this.progLoop = el("span", { class: "sp-prog-loop", hidden: true });
     this.progEl = el("div", { class: "sp-prog", "aria-hidden": "true" }, this.progLoop, this.progFill);
-    this.micBtn = el("button", { class: "sp-btn sp-mic", type: "button", "aria-label": "Check my pitch with the microphone", title: "Check my pitch", "aria-pressed": "false", disabled: true, onclick: () => this.toggleMic() }, icon("mic"));
-    this.pitchText = el("span", { class: "sp-pitch-text" }, "Sing…");
+    this.micBtn = el("button", { class: "sp-btn sp-mic", type: "button", "aria-label": "Check my pitch with the microphone", "aria-pressed": "false", disabled: true, onclick: () => this.toggleMic() }, "Check pitch");
+    this.pitchText = el("span", { class: "sp-pitch-text" }, "Listening…");
     this.pitchEl = el("div", { class: "sp-pitch", hidden: true, role: "status", "aria-live": "off" }, this.pitchText,
-      el("button", { class: "sp-btn sp-pitch-stop", type: "button", "aria-label": "Stop pitch check", onclick: () => this.pitchTracker.stop() }, icon("close")));
+      el("button", { class: "sp-btn sp-pitch-stop", type: "button", "aria-label": "Stop check", onclick: () => this.pitchTracker.stop() }, icon("close")));
     this.bar = el("div", { class: "sp-bar", hidden: true, role: "group", "aria-label": "Player controls" }, this.progEl, this.pitchEl,
-      el("div", { class: "sp-bar-row" }, this.stopBtn, this.playBtn, this.posEl, this.cueBtn,
-        el("div", { class: "sp-speed", role: "group", "aria-label": "Speed" }, this.tempoDown, el("span", { class: "sp-stat sp-speed-val" }, this.tempoPct), this.tempoUp), this.moreBtn));
+      el("div", { class: "sp-bar-row" }, this.stopBtn, this.cueBtn, this.playBtn, this.posEl,
+        el("div", { class: "sp-speed", role: "group", "aria-label": "Speed" }, this.tempoDown, stat("sp-speed-val", "Speed", this.tempoPct), this.tempoUp), this.moreBtn));
     // ---- practice panel
-    const toggle = (cls, label, kids, on, fn) => { const b = el("button", { class: `sp-btn sp-chip sp-toggle ${cls}`, type: "button", "aria-pressed": String(on), "aria-label": label, title: label, onclick: () => fn(b.getAttribute("aria-pressed") !== "true") }, ...kids);
-      Object.defineProperty(b, "checked", { get: () => b.getAttribute("aria-pressed") === "true", set: (v) => b.setAttribute("aria-pressed", String(!!v)) }); return b; };
-    this.countInEl = toggle("sp-countin", "Count-in", [el("span", {}, "Count-in")], true, (v) => { this.countInEl.checked = v; this.countIn = v; this._save(); });
-    this.metroEl = toggle("sp-metro", "Metronome", [icon("metronome")], false, (v) => this._setMetronome(v));
+    this.countInEl = el("input", { type: "checkbox", checked: true, onchange: () => this._setCountIn(this.countInEl.checked) });
+    this.metroEl = el("input", { type: "checkbox", checked: false, onchange: () => this._setMetronome(this.metroEl.checked) });
     this.trDown = el("button", { class: "sp-btn sp-tr-down", type: "button", "aria-label": "Transpose down", onclick: () => this.setTranspose(this.transpose - 1) }, icon("minus"));
     this.trUp = el("button", { class: "sp-btn sp-tr-up", type: "button", "aria-label": "Transpose up", onclick: () => this.setTranspose(this.transpose + 1) }, icon("plus"));
-    this.trOut = el("output", { class: "sp-tr-out", "aria-label": "Transposition in semitones" }, "±0");
+    this.trOut = el("output", { class: "sp-tr-out", "aria-label": "Transposition" }, "Original");
     this.soundSel = el("select", { class: "sp-sound", "aria-label": "Voice sound", onchange: () => this.setSoundMode(this.soundSel.value) },
-      el("option", { value: "voice" }, "Choir"), el("option", { value: "my-piano" }, "My part: piano"), el("option", { value: "all-piano" }, "Piano"));
-    this.loopOn = toggle("sp-loop-on", "Loop", [icon("loop")], false, (v) => { this.loopOn.checked = v; this._setLoop({ on: v }); });
+      el("option", { value: "voice" }, "Choir"), el("option", { value: "my-piano", title: "My part on piano" }, "Mine on piano"), el("option", { value: "all-piano", title: "All parts on piano" }, "All on piano"));
+    this.loopOn = el("input", { type: "checkbox", onchange: () => this._setLoop({ on: this.loopOn.checked }) });
     this.loopA = el("input", { type: "number", min: 1, value: 1, inputmode: "numeric", "aria-label": "Loop from bar", onchange: () => this._setLoop({ a: +this.loopA.value }, false) });
     this.loopB = el("input", { type: "number", min: 1, value: 1, inputmode: "numeric", "aria-label": "Loop to bar", onchange: () => this._setLoop({ b: +this.loopB.value }, false) });
-    this.selectBtn = el("button", { class: "sp-btn sp-select", type: "button", disabled: true, "aria-label": "Choose the loop by tapping bars on the score", title: "Tap bars on the score", "aria-pressed": "false", onclick: () => this._startSelecting() }, icon("pick"));
+    this.selectBtn = el("button", { class: "sp-btn sp-select", type: "button", disabled: true, title: "Tap the first and last bars on the score", onclick: () => this._startSelecting() }, "Mark bars");
     this.openEl = el("input", { type: "file", accept: ".musicxml,.xml,.mxl", class: "sp-open-input", "aria-label": "Open a MusicXML file", onchange: () => { const f = this.openEl.files[0]; if (f) this.openFile(f); this.openEl.value = ""; } });
-    const row = (cls, ...kids) => el("div", { class: `sp-row ${cls}` }, ...kids);
+    const sec = (title, ...kids) => el("div", { class: "sp-sec" }, el("h4", { class: "sp-sec-title" }, title), ...kids);
+    this.soundKeys = el("div", { class: "sp-sound-keys", role: "radiogroup", "aria-label": "Voice sound" },
+      ...Array.from(this.soundSel.options, o => el("button", { type: "button", class: "sp-btn sp-sound-key", "data-mode": o.value, title: o.title || o.text, "aria-label": o.title || o.text,
+        role: "radio", "aria-checked": String(o.selected), onclick: () => this.setSoundMode(o.value) }, o.text)));
+    this.soundKeys.addEventListener("keydown", e => {
+      const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      const keys = Array.from(this.soundKeys.children);
+      const next = keys[(keys.indexOf(e.target) + dir + keys.length) % keys.length];
+      next.focus(); next.click();
+    });
+    this.soundSel.tabIndex = -1;
+    this.soundSel.setAttribute("aria-hidden", "true");
+    this.pipe = el("div", { class: "sp-pipe" });
+    const toggle = (input, text) => el("label", { class: "sp-check" }, input, el("span", {}, text));
+    const loop = el("div", { class: "sp-loop" }, toggle(this.loopOn, "Loop"), this.loopA, "to", this.loopB, this.selectBtn);
     this.practiceEl = el("div", { class: "sp-practice" },
-      row("sp-loop", this.loopOn, this.loopA, el("span", { class: "sp-to", "aria-hidden": "true" }, "–"), this.loopB, this.selectBtn),
-      row("sp-keyrow", el("div", { class: "sp-field sp-transpose", role: "group", "aria-label": "Key", title: "Key" }, el("span", { class: "sp-lead-word", "aria-hidden": "true" }, "Key"), this.trDown, this.trOut, this.trUp)),
-      row("sp-timing", this.countInEl, this.metroEl, this.micBtn),
-      el("label", { class: "sp-row sp-field sp-tempo", title: "Speed" }, icon("gauge", "sp-ico sp-lead"), el("span", { class: "sp-vh" }, "Speed"), this.tempo, this.tempoOut));
+      loop,
+      sec("Sound", this.soundKeys, this.soundSel),
+      el("div", { class: "sp-key", role: "group", "aria-label": "Key" }, this.pipe, el("h4", {class: "sp-sec-title"}, "Key"), this.trOut, this.trDown, this.trUp, this.micBtn),
+      sec("Speed", this.tempoOut, el("label", { class: "sp-tempo" }, this.rod),
+        el("div", { class: "sp-clock" }, toggle(this.countInEl, "Count-in"), toggle(this.metroEl, "Metronome"))));
     this.partsEl = el("div", { class: "sp-parts" });
-    this.mixEl = el("details", { class: "sp-panel sp-mix" }, el("summary", {}, icon("mixer", "sp-ico sp-lead"), el("span", {}, "Balance")),
-      el("label", { class: "sp-row sp-field sp-sound-box", title: "Sound" }, icon("piano", "sp-ico sp-lead"), el("span", { class: "sp-vh" }, "Sound"), this.soundSel), this.partsEl);
+    this.mixEl = el("details", { class: "sp-panel sp-mix" }, el("summary", {}, "Balance"), this.partsEl);
+    this.mixEl.open = matchMedia("(min-width: 1100px) and (min-height: 860px)").matches;
     this.dlMp3 = el("button", { class: "sp-btn sp-dl-mp3", type: "button", disabled: true, onclick: () => this.exportMp3() }, "MP3");
-    this.dlZip = el("button", { class: "sp-btn sp-dl-zip", type: "button", disabled: true, hidden: true, "aria-label": "Every part as MP3 (ZIP)", title: "Every part as MP3 (ZIP)", onclick: () => this.exportAllPartsZip() }, "Parts");
+    this.dlZip = el("button", { class: "sp-btn sp-dl-zip", type: "button", disabled: true, hidden: true, "aria-label": "All parts (ZIP)", onclick: () => this.exportAllPartsZip() }, "All parts");
     this.dlMid = el("button", { class: "sp-btn sp-dl-mid", type: "button", disabled: true, onclick: () => this.exportMidi() }, "MIDI");
     this.dlXml = el("button", { class: "sp-btn sp-dl-xml", type: "button", disabled: true, onclick: () => this.exportXml() }, "MusicXML");
-    this.shareBtn = el("button", { class: "sp-btn sp-share", type: "button", disabled: true, onclick: () => this.copyShareLink() }, icon("link"), el("span", {}, "Copy practice link"));
+    this.shareBtn = el("button", { class: "sp-btn sp-share", type: "button", disabled: true, onclick: () => this.copyShareLink() }, icon("link"), el("span", {}, "Copy link"));
     this.prog = el("progress", { max: 1, value: 0, hidden: true });
-    this.exportEl = el("div", { class: "sp-export", role: "group", "aria-label": "Download with the current balance, key, sound and speed" },
-      el("div", { class: "sp-row sp-dl" }, icon("download", "sp-ico sp-lead"), this.dlMp3, this.dlMid, this.dlXml, this.dlZip), this.prog);
+    this.exportHint = el("p", { class: "sp-hint", "aria-live": "polite" });
+    this.exportEl = el("div", { class: "sp-export", role: "group", "aria-label": "Downloads" }, this.prog, this.exportHint,
+      el("div", { class: "sp-row sp-dl" }, this.dlMp3, this.dlMid, this.dlXml, this.dlZip));
+    this.legendText = el("p", { class: "sp-legend" });
     this.checksBody = el("div", { class: "sp-checks-body" });
-    this.checksEl = el("details", { class: "sp-panel sp-checks", hidden: true }, el("summary", {}, icon("info", "sp-ico sp-lead"), el("span", {}, "Scan details")), this.checksBody);
+    this.checksEl = el("details", { class: "sp-panel sp-checks", hidden: true }, el("summary", {}, "Scan details"), this.legendText, this.checksBody);
+    this.openRow = el("div", { class: "sp-open" }, el("button", { class: "sp-btn sp-linkbtn", type: "button", onclick: () => this.pickFile() }, "Open MusicXML"), this.openEl);
     this.moreClose = el("button", { class: "sp-btn sp-more-close", type: "button", "aria-label": "Close", onclick: () => this.toggleMore(false) }, icon("close"));
     this.moreEl = el("aside", { class: "sp-more", "aria-label": "Practice options and downloads" },
-      this.moreClose,
-      el("div", { class: "sp-more-body" }, this.practiceEl, this.mixEl, this.exportEl, this.checksEl));
+      el("div", { class: "sp-more-head" }, this.moreClose),
+      el("div", { class: "sp-more-body" }, this.practiceEl, this.mixEl, this.checksEl,
+        el("div", { class: "sp-extras" }, this.shareBtn, ...(this.opts.open === false ? [] : [this.openRow]))), this.exportEl);
     this.scrim = el("div", { class: "sp-scrim", hidden: true, onclick: () => this.toggleMore(false) });
     // ---- the score
+    this.undoChip = el("button", { class: "sp-btn sp-undo-chip", type: "button", hidden: true, onclick: () => this.undo() }, "Undo");
     this.toastEl = el("div", { class: "sp-toast", role: "status", "aria-live": "polite", hidden: true });
     this.cursor = el("div", { class: "sp-cursor", hidden: true });
-    this.scoreEl = el("div", { class: "sp-score" });
+    this.scoreEl = el("div", { class: "sp-score", role: "group", "aria-label": "Score" });
     this.noteText = el("span", { class: "sp-note-text" });
     this.noteEl = el("div", { class: "sp-note", role: "status", hidden: true }, this.noteText);   // lives in the bar sheet
     this.wrap = el("div", { class: "sp-scorewrap" }, this.scoreEl, this.cursor);
-    this.skeleton = el("div", { class: "sp-skeleton", "aria-hidden": "true" }, ...[0, 1, 2].map(() => el("span", { class: "sp-skel-staff" })));
     this._buildSheet();
-    this.mainEl = el("div", { class: "sp-main" }, el("div", { class: "sp-col" }, this.statusEl, this.skeleton, this.wrap), this.moreEl);
-    r.append(this.toolbar, this.mainEl, this.scrim, this.sheetEl, this.toastEl, this.bar, this.openEl);
+    this.titleEl = el("span", { class: "sp-title" });
+    this.imprint = el("div", { class: "sp-imprint" }, this.titleEl);
+    this.viewport = el("div", {class: "sp-viewport"}, this.wrap);
+    const line = el("div", {class: "sp-line"}, this.toastEl, this.statusEl);
+    const col = el("div", { class: "sp-col" }, this.imprint, line, this.toolbar, this.undoChip, this.viewport);
+    const placeHear = () => {
+      if (this._panelIsSheet()) this.toolbar.after(this.hearBox);
+      else this.practiceEl.before(this.hearBox);
+    };
+    placeHear();
+    matchMedia("(min-width: 1100px)").addEventListener("change", () => { this.toggleMore(false); placeHear(); this._sizeBar(); });
+    this.mainEl = el("div", { class: "sp-main" }, col, this.moreEl);
+    r.append(this.mainEl, this.scrim, this.sheetEl, this.bar);
+    const clearMessage = () => {
+      this._toast("");
+      this.statusEl.hidden = this.hasScore();
+      if (this.prog.hidden && this.exportTimer) this._clearExport();
+    };
+    r.addEventListener("click", clearMessage, true);
+    r.addEventListener("input", clearMessage, true);
     this.wrap.addEventListener("click", (e) => this._onScoreClick(e));
     this._wireLongPress();
     for (const ev of ["wheel", "touchmove", "keydown"]) addEventListener(ev, () => { this._userScrollAt = performance.now(); }, { passive: true });
     // any other scroll the player did not make itself (a dragged scrollbar, a jump to a link) counts as the singer's too
     document.addEventListener("scroll", (e) => {
-      if (e.target !== document && e.target !== document.body) return;
+      if (e.target !== document && e.target !== document.body && e.target !== this.viewport) return;
       if (performance.now() - (this._autoScrollAt || -1e9) > 1200) this._userScrollAt = performance.now();
     }, { passive: true, capture: true });
     if (window.ResizeObserver) new ResizeObserver(() => this._sizeBar()).observe(this.bar);
     this._updateTempoOut();
-    this.setStatus("idle", 'Choose a photo or PDF and press "Read score".');
+    this.setStatus("idle", 'Choose a photo or PDF');
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this.sheet) { this.closeSheet(); return; }
       if (e.key === "Escape" && this.root.classList.contains("sp-more-open")) { this.toggleMore(false); return; }
@@ -321,13 +369,13 @@ export class ScorePlayer {
     });
   }
   // the practice panel: a column beside the score on wide screens, a sheet over the score on narrow ones
+  _pageScrolls() { return this._panelIsSheet() || scroller() === document.body; }
   _panelIsSheet() { return !matchMedia("(min-width: 1100px)").matches; }
   toggleMore(open = !this.root.classList.contains("sp-more-open")) {
     this.root.classList.toggle("sp-more-open", open);
     this.moreBtn.setAttribute("aria-expanded", String(open));
     this.scrim.hidden = !(open && this._panelIsSheet());
     if (open && this._panelIsSheet()) this.closeSheet();
-    if (!this._panelIsSheet() && this.hasScore()) { clearTimeout(this._rz); this._rz = setTimeout(() => this._relayout(), 60); }   // the score's width changed
   }
   pickFile() { this.openEl.click(); }
   _setChecks(c) {
@@ -345,29 +393,31 @@ export class ScorePlayer {
   _activate(on = true) { if (this._active !== on) { this._active = on; this._state(); if (on && this.hasScore()) this.shown(); } }
   // the start screen takes over (the page also cancels a scan that is still running): playback stops, late messages of that scan are dropped
   leave() {
+    this.root.classList.remove("sp-reading");
     this.pause(); this.toggleMore(false); this.closeSheet();
     if (this.root.classList.contains("sp-busy")) {
       this._stoppedScan = this._scan; this.root.classList.remove("sp-busy");
-      if (this.hasScore()) this.setStatus("info", "Scan stopped. The bars read so far are here.");
-      else this.setStatus("idle", 'Choose a photo or PDF and press "Read score".');
+      if (this.hasScore()) this.setStatus("info", "Scan stopped");
+      else this.setStatus("idle", 'Choose a photo or PDF');
     }
     this._activate(false);
   }
   resume() { this._activate(true); }
   scanFailed(msg) {
+    this.root.classList.remove("sp-reading");
     if (this._stoppedScan && this._stoppedScan === this._scan) return;    // stopped on purpose
     this.root.classList.remove("sp-busy");
-    if (!this.hasScore()) { this._activate(false); this.setStatus("idle", 'Choose a photo or PDF and press "Read score".'); }
-    else this.setStatus("error", msg || "The scan did not finish. The last score is still here.");
+    if (!this.hasScore()) { this._activate(false); this.setStatus("idle", 'Choose a photo or PDF'); }
+    else this.setStatus("error", msg || "Scan incomplete.");
   }
-  _toast(msg, ms = 0) {
+  _toast(msg) {
     clearTimeout(this._toastT);
     this.toastEl.textContent = msg; this.toastEl.hidden = !msg;
-    if (msg && ms) this._toastT = setTimeout(() => { this.toastEl.hidden = true; }, ms);
+    if (msg) this._toastT = setTimeout(() => { this.toastEl.hidden = true; }, 2500);
   }
   _sizeBar() { this.barH = this.bar.hidden ? 0 : Math.ceil(this.bar.getBoundingClientRect().height); this.root.style.setProperty("--sp-barh", this.barH + "px");
     for (const e of [document.documentElement, document.body]) e.style.scrollPaddingBottom = this.barH ? this.barH + 8 + "px" : "";
-    document.body.style.paddingBottom = this.barH ? this.barH + 12 + "px" : "";                  // the end of the page stays reachable   // focus and scrollIntoView keep things out from under the bar
+    document.body.style.paddingBottom = this.barH && this._pageScrolls() ? this.barH + 12 + "px" : "";
   }
   setMyPart(name) {
     if (!this.mix[name]) return;
@@ -381,7 +431,8 @@ export class ScorePlayer {
   _stepTempo(d) { const v = clamp(Math.round((this.scale + d) * 20) / 20, 0.4, 1.6); this.tempo.value = Math.round(v * 100); this._setTempo(v); }
   setTranspose(st) {
     this.transpose = clamp(Math.round(st), -6, 6);
-    this.trOut.textContent = this.transpose === 0 ? "±0" : `${this.transpose > 0 ? "+" : "−"}${Math.abs(this.transpose)}`;
+    this._pitchPipe();
+    this.trOut.textContent = this.transpose === 0 ? "Original" : `${this.transpose > 0 ? "+" : ""}${this.transpose} st`;
     this.root.dataset.transpose = String(this.transpose);
     if (this.xml && this.audio.synth) return this._enqueue(() => this._reloadForLoop(), "Could not change key: ");
     return Promise.resolve();
@@ -389,8 +440,16 @@ export class ScorePlayer {
   setSoundMode(mode) {
     this.soundMode = ["voice", "my-piano", "all-piano"].includes(mode) ? mode : "voice";
     this.soundSel.value = this.soundMode;
+    this._soundKeys();
     this._save();
     if (this.xml && this.audio.synth) return this._enqueue(() => this._reloadForLoop(), "Could not change sound: ");
+    return Promise.resolve();
+  }
+  _setCountIn(on) {
+    this.countIn = !!on;
+    this.countInEl.checked = this.countIn;
+    this._save();
+    if (this.xml && this.audio.synth) return this._enqueue(() => this._reloadForLoop(), "Could not change count-in: ");
     return Promise.resolve();
   }
   _setMetronome(on) {
@@ -400,7 +459,24 @@ export class ScorePlayer {
     if (this.xml && this.audio.synth) return this._enqueue(() => this._reloadForLoop(), "Could not change metronome: ");
     return Promise.resolve();
   }
-  setStatus(kind, msg) { this.statusEl.dataset.kind = kind; this.statusEl.textContent = msg; }
+  _clearExport() {
+    clearTimeout(this.exportTimer);
+    this.exportTimer = null;
+    this.exportHint.textContent = "";
+  }
+  _exportStatus(kind, msg) {
+    clearTimeout(this.exportTimer);
+    this.exportHint.textContent = msg;
+    if (kind !== "info") this.exportTimer = setTimeout(() => this._clearExport(), 2500);
+    if (this._panelIsSheet() && !this.root.classList.contains("sp-more-open")) this.setStatus(kind, msg);
+  }
+  setStatus(kind, msg) {
+    clearTimeout(this.statusTimer);
+    this.statusEl.dataset.kind = kind;
+    this.statusEl.textContent = msg;
+    this.statusEl.hidden = false;
+    if (kind === "ok" || kind === "info") this.statusTimer = setTimeout(() => { this.statusEl.hidden = true; }, 2500);
+  }
   hasScore() { return this.parts.length > 0; }
 
   _save() { try { localStorage.setItem("scorescan.player", JSON.stringify({ myPart: this.myPart, countIn: this.countIn, metronome: this.metronome, soundMode: this.soundMode, view: this.viewChoice || undefined })); } catch (e) { /* private mode: fine */ } }
@@ -427,29 +503,33 @@ export class ScorePlayer {
     if (d.sources) this._mergeSources(d.sources);
     if (d.checks) this._setChecks(d.checks);
     if (d.kind === "checks") return Promise.resolve();
-    if (!d.xml) { this.root.classList.add("sp-busy"); this.setStatus("info", d.note || ""); return Promise.resolve(); }
-    return this.update(d.xml, d.note);
+    if (!d.xml) { this.root.classList.add("sp-busy"); this.setStatus("scan", d.note || ""); return Promise.resolve(); }
+    this.setStatus("scan", d.note || "");
+    return this.update(d.xml);
   }
   _scrollToMe() { scroller().scrollTo({ top: 0 }); }
   _scrollTo(e, margin, onlyIfFar = false) {
     const r = e.getBoundingClientRect();
     if (onlyIfFar && r.top >= 0 && r.top < innerHeight * 0.6) return;
+    if (!this._pageScrolls() && e === this.wrap) { this.viewport.scrollTop = 0; return; }
     const s = scroller(); s.scrollTo({ top: (s === window ? scrollY : s.scrollTop) + r.top - margin, behavior: "smooth" });
   }
   // a MusicXML (.musicxml/.xml) or compressed (.mxl) file chosen in the browser: it never leaves the machine
   async openFile(file) {
+    this.root.dataset.title = file.name.replace(/\.[^.]+$/, "");
     const buf = await file.arrayBuffer(), zip = new Uint8Array(buf, 0, 2);
     const isZip = zip[0] === 0x50 && zip[1] === 0x4b;
-    return this.update(isZip ? buf : new TextDecoder().decode(buf), `${file.name} opened in your browser (not uploaded).`);
+    return this.update(isZip ? buf : new TextDecoder().decode(buf), "MusicXML opened");
   }
 
   // ---------- loading a score (called for every streamed update)
   update(xml, note) {
+    this.root.classList.remove("sp-reading");
     let render = xml;
     if (typeof xml === "string") {   // the server's score becomes the base; the fixes made so far are put on it again
       try {
         const r = this._derive(xml); render = r.render;
-        if (r.dropped) note = `${r.dropped === 1 ? "One of your fixes does" : r.dropped + " of your fixes do"} not fit the new reading and was dropped.`;
+        if (r.dropped) note = `${r.dropped} incompatible ${r.dropped === 1 ? "fix" : "fixes"} dropped`;
       } catch (e) { console.error(e); this.workDoc = null; this.baseXml = null; this.baseDoc = null; this.ops = []; }   // not editable; shown as it is
     } else { this.workDoc = null; this.baseXml = null; this.baseDoc = null; this.ops = []; }
     this.pending = { xml: render, note };
@@ -463,7 +543,7 @@ export class ScorePlayer {
   _flushPending() { if (this.pending && this.tk && (this.audio.synth || this.audioFailed)) this._enqueue(() => this._apply(), "Could not show the score: "); }
   async _apply() {
     const p = this.pending; if (!p) return;
-    if (p.xml === this.xml) { this.pending = null; this.setStatus("ok", p.note || ""); this.root.classList.remove("sp-busy"); this._drawDoubts(); return; }
+    if (p.xml === this.xml) { this.pending = null; if (p.note) this.setStatus("ok", p.note); this.root.classList.remove("sp-busy"); this._drawDoubts(); return; }
     if (!this.tk || (!this.audio.synth && !this.audioFailed)) return;     // flushed when Verovio and audio settle
     this.pending = null;
     const wasPlaying = this.playing, q = this.posQ;
@@ -472,7 +552,10 @@ export class ScorePlayer {
     this.xml = p.xml;
     this.root.classList.add("sp-hasscore");        // (the score box is not displayed before: it has no size to draw in)
     this.toolbar.hidden = false;
+    this.titleEl.textContent = this.workDoc?.querySelector("work-title, movement-title")?.textContent || this.root.dataset.title || "";
+    this._pitchPipe();
     this._buildParts();                            // (before drawing: the part view shows my part)
+    this._soundKeys();
     this._renderScore();
     this._drawDoubts();
     this._clampLoop();
@@ -489,7 +572,7 @@ export class ScorePlayer {
     if (this.root.dataset.stage !== "partial" && this.root.dataset.stage !== "page") this._syncUrl();
     this.root.classList.remove("sp-busy");
     if (this.audioFailed) this.setStatus("error", `Audio unavailable (${this.audioFailed}). Score view and MusicXML/MIDI downloads are ready.`);
-    else this.setStatus("ok", p.note || "");
+    else if (p.note) this.setStatus("ok", p.note);
     if (wasPlaying && this.audio.synth) await this._play();
   }
 
@@ -507,9 +590,18 @@ export class ScorePlayer {
     const top = doc.querySelector("scoreDef > staffGrp");
     const parts = [];
     const label = (e) => (e.querySelector(":scope > label")?.textContent || e.querySelector(":scope > labelAbbr")?.textContent || "").trim();
+    const clefOf = (e) => {
+      const sd = e.tagName === "staffDef" ? e : e.querySelector("staffDef");
+      const cl = sd?.querySelector("clef");
+      const shape = cl?.getAttribute("shape") || sd?.getAttribute("clef.shape") || "";
+      const line = cl?.getAttribute("line") || sd?.getAttribute("clef.line") || "";
+      return shape && line ? `${shape}${line}` : shape;
+    };
+    const staffNumsOf = (e) => (e.tagName === "staffDef" ? [e] : [...e.querySelectorAll("staffDef")])
+      .map((s) => s.getAttribute("n")).filter(Boolean);
     for (const c of top ? top.children : []) {
-      if (c.tagName === "staffDef") parts.push({ name: label(c), staves: 1 });
-      else if (c.tagName === "staffGrp") parts.push({ name: label(c) || label(c.querySelector("staffDef") || c), staves: c.querySelectorAll("staffDef").length });
+      if (c.tagName === "staffDef") parts.push({ name: label(c), staves: 1, clef: clefOf(c), staffNums: staffNumsOf(c) });
+      else if (c.tagName === "staffGrp") parts.push({ name: label(c) || label(c.querySelector("staffDef") || c), staves: c.querySelectorAll("staffDef").length, clef: clefOf(c), staffNums: staffNumsOf(c) });
     }
     const tracks = smf.tracks.filter((t) => t.notes.length);
     const nStaves = parts.reduce((n, p) => n + p.staves, 0);
@@ -518,7 +610,10 @@ export class ScorePlayer {
     parts.forEach((p, i) => {
       p.tracks = tracks.slice(k, k + p.staves); k += p.staves;
       p.name = p.name || (parts.length === 1 ? "Part" : `Part ${i + 1}`);
-      p.kind = p.staves >= 2 && !VOICE_NAME.test(p.name) || PIANO_NAME.test(p.name) ? "piano" : "voice";
+      p.hasLyrics = p.staffNums.some((n) => doc.querySelector(`staff[n="${n}"] syl`) !== null);
+      const isVoiceName = !GENERIC_STAFF_NAME.test(p.name) && VOICE_NAME.test(p.name) && !INSTRUMENT_PROGRAMS.some(([rx]) => rx.test(p.name));
+      p.kind = (p.staves >= 2 && !isVoiceName && !p.hasLyrics) || PIANO_NAME.test(p.name) ? "piano" : "voice";
+      p.defaultProgram = defaultProgramOf(p);
       p.notes = p.tracks.flatMap((t) => t.notes);
     });
     if (parts.length > 14) throw new Error(`${parts.length} parts: at most 14 can be played`);
@@ -533,6 +628,7 @@ export class ScorePlayer {
     this.tempoMap = explicit && smf.tempos.length ? smf.tempos.map((t) => ({ tick: t.tick, bpm: 60e6 / t.usPerQ })) : [{ tick: 0, bpm: qbpm }];
     if (this.tempoMap[0].tick !== 0) this.tempoMap.unshift({ tick: 0, bpm: this.tempoMap[0].bpm });
     this.ppq = smf.ppq;
+    for (const m of this.tempoMap) m.secPerTick = Math.round(60e6 / m.bpm) / (1e6 * this.ppq);
     this.entries = tm.filter((e) => e.on || e.off || e.measureOn).map((e) => ({ q: e.qstamp, on: e.on || [], off: e.off || [], measure: e.measureOn }));
     this.measures = [];
     for (const e of this.entries) if (e.measure) this.measures.push({ id: e.measure, q: e.q, n: this.measures.length + 1 });
@@ -549,8 +645,8 @@ export class ScorePlayer {
   static engraveOptions(width, view = "part") {
     const w = Math.round(width);
     const base = { footer: "none", header: "none", svgViewBox: true, font: "Leipzig", breaks: "auto", adjustPageHeight: true, pageHeight: 60000, midiTempoAdjustment: 1,
-      svgAdditionalAttribute: ["staff@n", "slur@startid", "tie@startid", "fermata@staff", "dir@staff", "dynam@staff", "hairpin@staff", "tempo@staff"] };
-    const tier = w < 520 ? "phone" : w < 860 ? "tablet" : "desktop";
+      svgAdditionalAttribute: ["staff@n", "syl@con", "slur@startid", "tie@startid", "fermata@staff", "dir@staff", "dynam@staff", "hairpin@staff", "tempo@staff"] };
+    const tier = w < 520 ? "phone" : w < 760 ? "tablet" : "desktop";
     const t = {
       phone:   { scale: 56, lyricSize: 3.6, spacingNonLinear: 0.55, spacingLinear: 0.2, measureMinWidth: 15, lyricWordSpace: 1.6, lyricTopMinMargin: 2.0, lyricHeightFactor: 1.3,
         pageMarginLeft: 20, pageMarginRight: 20, pageMarginTop: 20, pageMarginBottom: 20, spacingSystem: 3, spacingStaff: 4 },
@@ -559,7 +655,7 @@ export class ScorePlayer {
       desktop: { scale: 48, lyricSize: 3.5, spacingNonLinear: 0.56, spacingLinear: 0.22, measureMinWidth: 15, lyricWordSpace: 1.2, lyricTopMinMargin: 3.0, lyricHeightFactor: 1.3,
         pageMarginLeft: 40, pageMarginRight: 40, pageMarginTop: 30, pageMarginBottom: 30, spacingSystem: 10 },
     }[tier];
-    if (view === "full" && tier === "phone") Object.assign(t, { scale: 46, spacingSystem: 2, lyricSize: 3.8 });
+    if (view === "full" && tier === "phone") Object.assign(t, { scale: 44, spacingSystem: 2, lyricSize: 3.8 });
     return { tier, options: { ...base, ...t, pageWidth: Math.round(w / (t.scale / 100)) } };
   }
 
@@ -650,22 +746,72 @@ export class ScorePlayer {
     this.idToEl = new Map(); this.lastIdx = -1; this.lastOn = [];
     return true;
   }
-  // the full score with my part in front: the other staves are drawn lighter
+  _staffParts() {
+    return this.parts.flatMap((part, i) => Array(part.staves).fill(i));
+  }
   _myStaves() {
-    let n = 0; const out = new Set();
-    for (const p of this.parts) { for (let k = 0; k < p.staves; k++) { n++; if (p.name === this.myPart) out.add(String(n)); } }
-    return out;
+    return new Set(this._staffParts().flatMap((pi, i) => pi === this._myPartIdx() ? [String(i + 1)] : []));
+  }
+  _mixInk() {
+    if (this.view !== "full") return;
+    this.parts.forEach((p, i) => {
+      const ink = this.gainOf(p) ? Math.min(1, .12 + p.vol * .88 / 75) : .12;
+      this.scoreEl.style.setProperty("--ink-" + i, String(ink));
+    });
   }
   _spotlight() {
-    const mine = this.view === "full" && this.parts.length > 1 ? this._myStaves() : null;
-    for (const g of this.scoreEl.querySelectorAll("g.staff[data-n]")) g.classList.toggle("sp-dim", !!mine && !mine.has(g.getAttribute("data-n")));
-    for (const g of this.scoreEl.querySelectorAll("g[data-staff]")) g.classList.toggle("sp-dim", !!mine && !g.getAttribute("data-staff").split(/\s+/).some((n) => mine.has(n)));
-    for (const g of this.scoreEl.querySelectorAll("g[data-startid]")) {      // slurs and ties: the staff of the note they start on
-      const id = g.getAttribute("data-startid").replace(/^#/, ""), st = id && this.scoreEl.querySelector("#" + CSS.escape(id))?.closest("g.staff");
-      g.classList.toggle("sp-dim", !!mine && !!st && !mine.has(st.getAttribute("data-n")));
+    const full = this.view === "full" && this.parts.length > 1;
+    const parts = this._staffParts(), selected = this._myPartIdx();
+    const mark = (g, numbers) => {
+      const ids = full ? numbers.map(n => parts[Number(n) - 1]).filter(Number.isInteger) : [];
+      g.classList.toggle("sp-other", ids.length > 0 && !ids.includes(selected));
+      if (ids.length && !g.parentElement.closest("g.staff")) {
+        const ink = ids.map(i => "var(--ink-" + i + ", 1)");
+        g.style.opacity = ink.length === 1 ? ink[0] : "max(" + ink.join(",") + ")";
+      }
+    };
+    this._mixInk();
+    for (const g of this.scoreEl.querySelectorAll("g.staff[data-n]")) mark(g, [g.dataset.n]);
+    for (const g of this.scoreEl.querySelectorAll("g[data-staff]")) mark(g, g.dataset.staff.split(/\s+/));
+    for (const g of this.scoreEl.querySelectorAll("g[data-startid]")) {
+      const id = g.dataset.startid.replace(/^#/, ""), st = id && this.scoreEl.querySelector("#" + CSS.escape(id))?.closest("g.staff");
+      if (st) mark(g, [st.dataset.n]);
+    }
+    if (full) for (const line of this.scoreEl.querySelectorAll("g.barLine")) {
+      const staves = line.closest("g.measure")?.querySelectorAll("g.staff");
+      const strokes = line.querySelectorAll(":scope > path");
+      if (staves?.length === strokes.length) strokes.forEach((stroke, i) => mark(stroke, [staves[i].dataset.n]));
+    }
+    highlight(this.scoreEl);
+  }
+  _soundKeys() {
+    const label = !this.parts.length || this.parts.some((p) => p.defaultProgram === VOICE_PROGRAM) ? "Choir" : "Parts";
+    const opt = this.soundSel.querySelector('option[value="voice"]');
+    if (opt) opt.textContent = label;
+    for (const key of this.soundKeys.children) {
+      if (key.dataset.mode === "voice") { key.textContent = label; key.title = label; key.setAttribute("aria-label", label); }
+      const on = key.dataset.mode === this.soundMode;
+      key.setAttribute("aria-checked", String(on));
+      key.tabIndex = on ? 0 : -1;
     }
   }
+  _pitchPipe() {
+    const key = this.workDoc?.querySelector("key");
+    const fifths = key?.querySelector("fifths")?.textContent;
+    const relative = key?.querySelector("mode")?.textContent === "minor" ? 9 : 0;
+    const tonic = fifths != null ? ((+fifths * 7 + relative + this.transpose) % 12 + 12) % 12 : null;
+    this.pipe.replaceChildren(pitchPipe(tonic));
+    this.cueBtn.replaceChildren(pitchPipe(tonic, true));
+  }
+  _hearPictures() {
+    const section = Math.floor(this._myPartIdx() * 4 / this.parts.length);
+    for (const [i, button] of Array.from(this.hearEl.children).entries()) {
+      button.replaceChildren(choir(button.dataset.preset, section), el("span", {}, HEAR[i][1]));
+    }
+    this.hearFace.replaceChildren(choir(this.hearSel.value, section), el("span", {}, this.hearSel.selectedOptions[0].text));
+  }
   _markVoices() {
+    this._hearPictures();
     for (const b of this.voicesEl.children) b.setAttribute("aria-checked", String(b.dataset.part === this.myPart));
     const can = this.parts.length > 1 && typeof this.xml === "string";
     this.fullBtn.hidden = !can;
@@ -685,7 +831,7 @@ export class ScorePlayer {
       const staff = g.closest("g.staff"), sys = g.closest("g.system"); if (!staff || !sys) continue;
       const b = t.getBBox(), rects = [...g.querySelectorAll(":scope > rect")];
       if (!perStaff.has(sys.id)) perStaff.set(sys.id, { sys, items: [] });   // (a g.staff is one staff of one *measure*)
-      perStaff.get(sys.id).items.push({ t, rects, y: +t.getAttribute("y"), x0: b.x, w: b.width, fs: b.height, shift: 0 });
+      perStaff.get(sys.id).items.push({ t, rects, hyphen: g.dataset.con === "d", y: +t.getAttribute("y"), x0: b.x, w: b.width, fs: b.height, shift: 0 });
     }
     const rows = [];                                 // one row = the syllables of one verse under one staff of one system
     for (const { sys, items } of perStaff.values()) {
@@ -700,7 +846,7 @@ export class ScorePlayer {
       if (!limits.has(sys)) { let lo = Infinity, hi = -Infinity; for (const m of sys.querySelectorAll("g.measure")) { const b = m.getBBox(); lo = Math.min(lo, b.x); hi = Math.max(hi, b.x + b.width); } limits.set(sys, [lo, hi]); }
       const [lo, hi] = limits.get(sys);
       items.sort((a, b) => a.x0 - b.x0);
-      const gap = (it) => it.rects.length ? 78 + 90 : 0.16 * it.fs;              // room for a hyphen, or a thin space
+      const gap = (it) => it.hyphen || it.rects.length ? 168 : 0.16 * it.fs;              // room for a hyphen, or a thin space
       // least total movement such that p[i+1] >= p[i] + w[i] + gap[i]:  with d[i] = the required distance from the first
       // syllable, q[i] = p[i] - d[i] must not decrease; q is the isotonic regression of x[i] - d[i] (pool adjacent violators)
       const d = [0];
@@ -721,12 +867,27 @@ export class ScorePlayer {
         for (let i = bl.from; i < bl.from + bl.n; i++) items[i].shift = q + d[i] - items[i].x0;
       }
       for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        if (Math.abs(it.shift) < 0.5) continue;
-        it.t.setAttribute("x", String(+it.t.getAttribute("x") + it.shift));
-        const nxt = items[i + 1], dx = nxt ? (it.shift + nxt.shift) / 2 : it.shift;
-        for (const r of it.rects) r.setAttribute("x", String(+r.getAttribute("x") + dx));
-        stat.moved++; stat.maxShiftPx = Math.max(stat.maxShiftPx, Math.abs(it.shift) * svgScale(it.t));
+        const it = items[i], nxt = items[i + 1];
+        if (Math.abs(it.shift) >= 0.5) {
+          it.t.setAttribute("x", String(+it.t.getAttribute("x") + it.shift));
+          stat.moved++; stat.maxShiftPx = Math.max(stat.maxShiftPx, Math.abs(it.shift) * svgScale(it.t));
+        }
+        if (it.hyphen && nxt && it.rects.length <= 1) {
+          // Verovio omits the dash when the original spacing is tight.
+          let dash = it.rects[0];
+          if (!dash) {
+            const em = parseFloat(it.t.querySelector("tspan[font-size]").getAttribute("font-size"));
+            dash = document.createElementNS(it.t.namespaceURI, "rect");
+            dash.setAttribute("width", 0.19 * em);
+            dash.setAttribute("height", 0.052 * em);
+            dash.setAttribute("y", it.y - 0.25 * em);
+            it.t.after(dash);
+          }
+          dash.setAttribute("x", (it.x0 + it.shift + it.w + nxt.x0 + nxt.shift - dash.width.baseVal.value) / 2);
+        } else {
+          const dx = nxt ? (it.shift + nxt.shift) / 2 : it.shift;
+          for (const r of it.rects) r.setAttribute("x", String(+r.getAttribute("x") + dx));
+        }
       }
     }
     stat.maxShiftPx = Math.round(stat.maxShiftPx * 10) / 10;
@@ -754,17 +915,16 @@ export class ScorePlayer {
     });
     this.mix = Object.fromEntries(this.parts.map((p) => [p.name, p]));
     if (!this.parts.some((p) => p.name === this.myPart)) this.myPart = (voices[0] || this.parts[0]).name;
-    const shorts = this.parts.map((p) => shortVoice(p.name)), abbr = shorts.every(Boolean) && new Set(shorts).size === shorts.length;
-    this.voicesEl.classList.toggle("sp-abbr", abbr);
-    this.voicesEl.replaceChildren(...this.parts.map((p, i) => el("button", { class: "sp-btn sp-chip sp-voice", type: "button", role: "radio", "data-part": p.name, "aria-label": p.name, title: p.name,
-      "aria-checked": String(p.name === this.myPart), onclick: () => this.setMyPart(p.name) }, el("span", { class: "sp-vfull", "aria-hidden": "true" }, p.name), ...(abbr ? [el("span", { class: "sp-vshort", "aria-hidden": "true" }, shorts[i])] : []))));
+    this.voicesEl.replaceChildren(...this.parts.map((p) => el("button", { class: "sp-btn sp-chip sp-voice", type: "button", role: "radio", "data-part": p.name,
+      "aria-checked": String(p.name === this.myPart), onclick: () => this.setMyPart(p.name) }, p.name)));
     this.partsEl.innerHTML = "";
     for (const p of this.parts) {
       const vol = el("input", { type: "range", min: 0, max: 100, value: p.vol, "aria-label": `${p.name} volume`, oninput: () => { p.vol = +vol.value; this.applyMix(); } });
-      const solo = el("button", { type: "button", class: "sp-btn sp-sm sp-solo", "aria-pressed": p.solo, title: "Solo", onclick: () => { p.solo = !p.solo; this.applyMix(); } }, "S");
-      const mute = el("button", { type: "button", class: "sp-btn sp-sm sp-mute", "aria-pressed": p.mute, title: "Mute", onclick: () => { p.mute = !p.mute; this.applyMix(); } }, "M");
-      p.ui = { vol, solo, mute };
-      this.partsEl.append(el("div", { class: "sp-part", "data-part": p.name }, el("span", { class: "sp-pname" }, p.name), vol, solo, mute));
+      const solo = el("button", { type: "button", class: "sp-btn sp-sm sp-solo", "aria-pressed": p.solo, "aria-label": "Solo " + p.name, title: "Solo", onclick: () => { p.solo = !p.solo; this.applyMix(); } }, "Solo");
+      const mute = el("button", { type: "button", class: "sp-btn sp-sm sp-mute", "aria-pressed": p.mute, "aria-label": "Mute " + p.name, title: "Mute", onclick: () => { p.mute = !p.mute; this.applyMix(); } }, "Tacet");
+      const ramp = el("div", {class: "sp-hairpin"}, vol), dynamic = el("span", {class: "sp-dynamic", "aria-hidden": "true"});
+      p.ui = { vol, solo, mute, ramp, dynamic };
+      this.partsEl.append(el("div", { class: "sp-part", "data-part": p.name }, el("span", { class: "sp-pname", title: p.name }, p.name.replace(/^(?:Soprano|Alto|Tenor|Bass)(?=\s|$)/i, (name) => name[0])), ramp, dynamic, solo, mute));
     }
     this.applyMix();
   }
@@ -776,8 +936,16 @@ export class ScorePlayer {
     return audible ? Math.pow(p.vol / 100, 2) * (p.kind === "piano" ? 1 : 1.15) : 0;
   }
   applyMix() {
+    this._mixInk();
     for (const p of this.parts) {
       if (p.ui) {
+        const { ramp, dynamic } = p.ui;
+        if (ramp.dataset.level !== String(p.vol)) {
+          ramp.dataset.level = p.vol;
+          ramp.querySelector("svg")?.remove();
+          ramp.prepend(hairpin(p.vol));
+          dynamic.textContent = ["ppp", "pp", "p", "mp", "mf", "f", "ff"][Math.min(6, Math.floor(p.vol * 7 / 100))];
+        }
         p.ui.vol.value = p.vol; p.ui.solo.setAttribute("aria-pressed", p.solo); p.ui.mute.setAttribute("aria-pressed", p.mute);
         p.ui.vol.closest(".sp-part").classList.toggle("sp-off", this.gainOf(p) === 0);
       }
@@ -799,33 +967,47 @@ export class ScorePlayer {
     this.root.dataset.preset = kind;
     for (const b of this.hearEl.children) b.setAttribute("aria-checked", String(b.dataset.preset === kind));
     this.hearSel.value = kind;
+    this._hearPictures();
     this.applyMix();
   }
   _spread(p) { const v = this.parts.filter((x) => x.kind === "voice"); return v.length < 2 ? 0 : -0.35 + 0.7 * v.indexOf(p) / (v.length - 1); }
 
   // ---------- time bases.  ticks <-> seconds at scale 1 (the sequencer's playbackRate applies the tempo scale)
   secOfTick(t) {
-    let s = 0, tick = 0, bpm = this.tempoMap[0].bpm;
-    for (const m of this.tempoMap) { if (m.tick >= t) break; s += (m.tick - tick) * 60 / (bpm * this.ppq); tick = m.tick; bpm = m.bpm; }
-    return s + (t - tick) * 60 / (bpm * this.ppq);
+    let s = 0, tick = 0, dt = this.tempoMap[0].secPerTick;
+    for (const m of this.tempoMap) { if (m.tick >= t) break; s += (m.tick - tick) * dt; tick = m.tick; dt = m.secPerTick; }
+    return s + (t - tick) * dt;
   }
   tickOfSec(sec) {
-    let s = 0, tick = 0, bpm = this.tempoMap[0].bpm;
+    let s = 0, tick = 0, secPerTick = this.tempoMap[0].secPerTick;
     for (const m of this.tempoMap) {
-      const dt = (m.tick - tick) * 60 / (bpm * this.ppq);
+      const dt = (m.tick - tick) * secPerTick;
       if (m.tick > 0 && s + dt >= sec) break;
-      if (m.tick > 0) { s += dt; tick = m.tick; bpm = m.bpm; }
+      s += dt; tick = m.tick; secPerTick = m.secPerTick;
     }
-    return tick + (sec - s) * bpm * this.ppq / 60;
+    return tick + (sec - s) / secPerTick;
   }
   qbpm() { return this.tempoMap[0].bpm; }
   _updateTempoOut() {
     const b = this.tempoMap ? this.qbpm() * this.scale : null;
-    const eq = this.assumed ? "≈" : "=", half = this.meter?.unit === 2;
-    this.tempoOut.innerHTML = b ? `<span class="sp-ico sp-beat" aria-hidden="true">${ICON[half ? "half" : "quarter"]}</span> ${eq} ${Math.round(half ? b / 2 : b)}` : "";
-    this.tempoOut.setAttribute("aria-label", b ? `${half ? "Half" : "Quarter"} note ${eq} ${Math.round(half ? b / 2 : b)}` : "");
-    this.tempoOut.title = this.assumed ? "No tempo marking: assumed" : "";
-    this.tempoPct.textContent = `${+this.scale.toFixed(2)}×`;
+    const span = this._beatLength();
+    const unit = ({2:"half", 1.5:"dotted quarter", 1:"quarter", 0.5:"eighth", 0.25:"sixteenth"})[span] || "beat";
+    const beat = b ? `${unit} note = ${Math.round(b / span)}` : "";
+    this.rod.querySelector("svg")?.remove();
+    this.rod.prepend(speedRod(b ? this.qbpm() / span : 90, this.scale));
+    const pct = Math.round(this.scale * 100) + "%";
+    this.tempoOut.replaceChildren(pct);
+    if (beat) {
+      const symbol = Edit.LENGTHS.find(l => l.q === span);
+      this.tempoOut.append(" · ", symbol ? noteValue(symbol) : unit, ` ${this.assumed ? "≈" : "="} ${Math.round(b / span)}`);
+    }
+    this.tempoOut.title = pct + (beat ? " · " + beat + (this.assumed ? " (assumed)" : "") : "");
+    this.tempoOut.setAttribute("aria-label", this.tempoOut.title);
+    this.tempoPct.textContent = `${Math.round(this.scale * 100)}%`;
+  }
+  _beatLength() {
+    const { unit, count } = this.meter || { unit: 4, count: 4 };
+    return unit === 8 && count % 3 === 0 && count > 3 ? 1.5 : 4 / unit;
   }
   _setTempo(s) {
     this.scale = clamp(s, 0.25, 2); this.tempo.value = Math.round(this.scale * 100); this._updateTempoOut();
@@ -837,7 +1019,7 @@ export class ScorePlayer {
   _programOf(p, myPart = this.myPart) {
     if (p.kind === "piano" || this.soundMode === "all-piano") return PIANO_PROGRAM;
     if (this.soundMode === "my-piano" && p.name === myPart) return PIANO_PROGRAM;
-    return VOICE_PROGRAM;
+    return p.defaultProgram ?? PIANO_PROGRAM;
   }
   _beatNotes(offsetTick = 0) {
     const { count, unit } = this.meter, compound = unit === 8 && count % 3 === 0 && count > 3;
@@ -848,22 +1030,21 @@ export class ScorePlayer {
       for (let i = 0; ; i++) {
         const t = Math.round(mStart + i * beatTicks);
         if (t >= mEnd - 2) break;
-        out.push({ t0: t + offsetTick, t1: t + offsetTick + Math.round(this.ppq / 8), pitch: i === 0 ? 76 : 77, vel: i === 0 ? 115 : 80 });
+        out.push({ t0: t + offsetTick, t1: t + offsetTick + Math.round(this.ppq / 8), pitch: i === 0 ? CLICK_HI : CLICK_LO, vel: i === 0 ? 115 : 80 });
       }
     }
     return out;
   }
-  _channels() {
-    const tr = this.transpose || 0;
-    const ch = this.parts.map((p) => ({
-      ch: p.ch, program: this._programOf(p), volume: 100, pan: 64,
-      notes: p.notes.map((n) => ({ t0: n.t0, t1: n.t1, pitch: clamp(n.pitch + tr, 0, 127), vel: n.vel }))
-    }));
-    if (this.metronome) {
-      const clicks = this._beatNotes(0);
-      if (clicks.length) ch.push({ ch: CLICK_CH, program: CLICK_PROGRAM, volume: 100, pan: 64, notes: clicks });
-    }
-    return ch;
+  _bpmAtTick(tick) {
+    let bpm = this.tempoMap[0].bpm;
+    for (const m of this.tempoMap) { if (m.tick > tick) break; bpm = m.bpm; }
+    return bpm;
+  }
+  _countInMeta() {
+    const { count, unit } = this.meter, compound = unit === 8 && count % 3 === 0 && count > 3;
+    const n = compound ? count / 3 : count, beatQ = compound ? 1.5 : 4 / unit;
+    const beatTicks = Math.round(beatQ * this.ppq);
+    return { n, beatQ, beatTicks, cinTicks: n * beatTicks };
   }
   _loopTicks() {
     const a = this.measures[this.loop.a - 1], b = this.measures[this.loop.b - 1];
@@ -877,17 +1058,65 @@ export class ScorePlayer {
     if (syncInputs) { this.loopA.value = this.loop.a; this.loopB.value = this.loop.b; }
   }
   _smf(extra = {}) {
-    const endTick = Math.round(this.totalQ * this.ppq) + this.ppq;
-    return writeSmf({ ppq: this.ppq, tempos: this.tempoMap.map((t) => ({ tick: t.tick, bpm: t.bpm })), timesig: { num: this.meter.count, den: this.meter.unit },
-      channels: this._channels(), loop: this.loop.on ? this._loopTicks() : null, endTick, ...extra });
+    const tr = this.transpose || 0;
+    const meta = this._countInMeta();
+    const hasCin = !!this.countIn;
+    const cinTicks = hasCin ? meta.cinTicks : 0;
+    this._seqHasCountIn = hasCin;
+    const lp = this.loop.on ? this._loopTicks() : null;
+    const L0 = lp ? lp.start : 0;
+    const L1 = lp ? lp.end : Math.round(this.totalQ * this.ppq);
+    const bpm0 = this._bpmAtTick(L0);
+    const tempos = [{ tick: 0, bpm: bpm0 }];
+    // Anchor tick cinTicks with a same-tempo meta event so setTimeTo(cinSec) never skips a leading rest.
+    if (cinTicks > 0) tempos.push({ tick: cinTicks, bpm: bpm0 });
+    for (const t of this.tempoMap) {
+      if (t.tick > L0 && t.tick < L1) tempos.push({ tick: t.tick - L0 + cinTicks, bpm: t.bpm });
+    }
+    const channels = this.parts.map((p) => ({
+      ch: p.ch, program: this._programOf(p), volume: 100, pan: 64,
+      notes: p.notes
+        .filter((x) => !lp || (x.t0 >= L0 && x.t0 < L1))
+        .map((x) => ({
+          t0: x.t0 - L0 + cinTicks,
+          t1: Math.max((lp ? Math.min(x.t1, L1) : x.t1) - L0 + cinTicks, x.t0 - L0 + cinTicks + 1),
+          pitch: clamp(x.pitch + tr, 0, 127), vel: x.vel,
+        })),
+    }));
+    const clicks = [];
+    const clickDur = Math.max(1, Math.round(this.ppq / 8));
+    if (hasCin) {
+      for (let i = 0; i < meta.n; i++) {
+        clicks.push({ t0: i * meta.beatTicks, t1: i * meta.beatTicks + clickDur, pitch: i === 0 ? CLICK_HI : CLICK_LO, vel: i === 0 ? 120 : 90 });
+      }
+    }
+    if (this.metronome) {
+      for (const b of this._beatNotes(0)) {
+        if (!lp || (b.t0 >= L0 && b.t0 < L1)) clicks.push({ ...b, t0: b.t0 - L0 + cinTicks, t1: b.t1 - L0 + cinTicks });
+      }
+    }
+    if (clicks.length) channels.push({ ch: CLICK_CH, program: CLICK_PROGRAM, volume: 110, pan: 64, notes: clicks });
+    const seqSecPerTick0 = Math.round(60e6 / bpm0) / (1e6 * this.ppq);
+    this._seqCinSec = cinTicks * seqSecPerTick0;
+    this._seqBeatSec = meta.beatTicks * seqSecPerTick0;
+    this._seqCountBeats = meta.n;
+    this._seqBaseSec = this.secOfTick(L0);
+    this._seqStartQ = L0 / this.ppq;
+    const endTick = lp ? cinTicks + (L1 - L0) + this.ppq : cinTicks + Math.round(this.totalQ * this.ppq) + this.ppq;
+    const loop = lp ? { start: cinTicks, end: cinTicks + (L1 - L0) } : null;
+    return writeSmf({ ppq: this.ppq, tempos, timesig: { num: this.meter.count, den: this.meter.unit }, channels, loop, endTick, ...extra });
   }
   async _loadSequence() {
     const a = this.audio; await a.init();
     const v = ++this.seqVersion;
+    if (this.parts.some((p) => !CORE_PROGRAMS.has(this._programOf(p)))) await a.ensureInstruments();
+    if (v !== this.seqVersion) return;
     await a.loadSong(this._smf());
     if (v !== this.seqVersion) return;
     a.seq.loopCount = this.loop.on ? 1e9 : 0;
     a.seq.playbackRate = this.scale;
+    for (const p of this.parts) a.synth.programChange(p.ch, this._programOf(p));
+    a.setClickChannel();
     this.applyMix();
   }
   _setLoop(patch, syncInputs = true) {
@@ -914,7 +1143,7 @@ export class ScorePlayer {
     for (const m of this.measures.slice(this.loop.a - 1, this.loop.b)) {
       const e = this.measureEls.get(m.id); if (!e) continue;
       const r = e.getBoundingClientRect();
-      this.wrap.append(el("div", { class: "sp-loopbox", style: `left:${r.left - w.left}px;top:${r.top - w.top}px;width:${r.width}px;height:${r.height}px` }));
+      this.wrap.append(el("div", { class: "sp-loopbox", "data-first": String(m.n === this.loop.a), "data-last": String(m.n === this.loop.b), style: `left:${r.left - w.left}px;top:${r.top - w.top}px;width:${r.width}px;height:${r.height}px` }));
     }
   }
   // ---------- doubt, shown where it is: tinted bars, and a mark where lyric lines were left out on purpose
@@ -926,21 +1155,46 @@ export class ScorePlayer {
   }
   _isFlagged(bar) { return this._flagged().some((x) => x.bar === bar); }
   _drawDoubts() {
-    this.wrap.querySelectorAll(".sp-doubtbox").forEach((d) => d.remove());
+    this.wrap.querySelectorAll(".sp-doubtbox, .sp-checked").forEach((d) => d.remove());
     this._hideNote();
     const d = this.doubts, n = this.measures.length;
     const flagged = this._flagged(), omitted = (d?.omitted || []).filter((x) => x.bar >= 1 && x.bar <= n);
-    this.root.dataset.toCheck = String(flagged.length);    // bars left to check in my part (the tints say where)
-    this.root.dataset.omitted = String(omitted.length);
+    const nb = flagged.length, bits = [];
+    const mine = this.parts.length > 1 ? ` in ${this.myPart}` : "";
+    if (nb) bits.push(nb === 1 ? `1 bar to check${mine}.` : `${nb} bars to check${mine}.`);
+    else if ((d?.bars || []).length) bits.push(`No bars left to check${mine}.`);
+
+    const done = [...this.checked].map(key => key.split(":").map(Number))
+      .filter(([pi, bar]) => pi === this._myPartIdx() && bar <= n).map(([, bar]) => bar).sort((a, b) => a - b);
+    if (done.length) bits.push(`Checked${mine}: ${done.join(", ")}.`);
+    const ranges = omitted.map(({ bar, bars }) => {
+      const end = Math.min(n, bar + bars - 1);
+      return end > bar ? `${bar}–${end}` : String(bar);
+    });
+    const gaps = ranges.length ? `Lyrics omitted in ${ranges.length === 1 && omitted[0].bars === 1 ? "bar" : "bars"} ${ranges.join(", ")}.` : "";
+    if (gaps) bits.push(gaps);
+    this.scoreEl.setAttribute("aria-label", gaps ? "Score. " + gaps : "Score");
+    this.legendText.textContent = bits.join(" ");
     this.undoChip.hidden = !this.ops.length;
-    this.undoChip.lastChild.textContent = this.ops.length > 1 ? String(this.ops.length) : "";
-    this.undoChip.setAttribute("aria-label", this.ops.length === 1 ? "Undo the last fix" : `Undo the last fix (${this.ops.length} fixes)`);
+    this.undoChip.textContent = this.ops.length === 1 ? "Undo 1 fix" : `Undo ${this.ops.length} fixes`;
+    this.legendText.hidden = !bits.length;
+    this.checksEl.hidden = !bits.length && !this.checksBody.childElementCount;
     if (!this.measureEls) return;
     const w = this.wrap.getBoundingClientRect();
     const myStaves = this.view === "full" && this.parts.length > 1 ? this._myStaves() : null;
     const boxOf = (g) => {       // the bar, or in the full score the staves of my part in it (with their words)
       const st = myStaves ? [...g.querySelectorAll("g.staff[data-n]")].filter((s) => myStaves.has(s.getAttribute("data-n"))) : [];
-      if (!st.length) return g.getBoundingClientRect();
+      if (!st.length) {
+        const mr = g.getBoundingClientRect(), line = g.querySelector("g.staff > path");
+        if (!line || myStaves) return mr;
+        const mid = mr.left + mr.width / 2;
+        let top = line.getBoundingClientRect().top - 4;
+        for (const mark of g.querySelectorAll("g.note, g.rest, g.beam, g.slur, g.tie, g.artic, g.fermata, g.clef, g.keySig, g.meterSig")) {
+          const r = mark.getBoundingClientRect();
+          if (r.left < mid + 8 && r.right > mid - 8) top = Math.min(top, r.top);
+        }
+        return { left: mr.left, width: mr.width, top, height: mr.bottom - top };
+      }
       const rs = st.map((s) => s.getBoundingClientRect()), mr = g.getBoundingClientRect();
       const top = Math.min(...rs.map((r) => r.top)) - 4, bottom = Math.max(...rs.map((r) => r.bottom)) + 4;
       return { left: mr.left, right: mr.right, width: mr.width, top, bottom, height: bottom - top };
@@ -948,7 +1202,13 @@ export class ScorePlayer {
     for (const x of flagged) {
       const g = this.measureEls.get(this.measures[x.bar - 1].id); if (!g) continue;
       const r = boxOf(g);
-      this.wrap.append(el("div", { class: "sp-doubtbox", "data-bar": x.bar, style: `left:${r.left - w.left}px;top:${r.top - w.top}px;width:${r.width}px;height:${r.height}px` }));
+      this.wrap.append(el("div", { class: "sp-doubtbox", "data-bar": x.bar, style: `left:${r.left - w.left}px;top:${r.top - w.top}px;width:${r.width}px;height:${r.height}px` }, el("span", { class: "sp-doubt-badge" }, "?")));
+    }
+    if (this.justChecked?.part === this._myPartIdx()) {
+      const g = this.measureEls.get(this.measures[this.justChecked.bar - 1]?.id);
+      if (!g) return;
+      const r = boxOf(g);
+      this.wrap.append(el("span", {class: "sp-checked", style: `left:${r.left - w.left + r.width / 2}px;top:${r.top - w.top}px`}, "✓"));
     }
   }
   // what is wrong with bar n, in the words the server sent (empty string when the checks found nothing there)
@@ -962,11 +1222,11 @@ export class ScorePlayer {
   _startSelecting() {
     if (this._panelIsSheet()) this.toggleMore(false);
     this.selecting = { step: 0 }; this.root.classList.add("sp-selecting");
-    this.selectBtn.setAttribute("aria-pressed", "true");
-    this._toast("Tap the first bar");
-    this._scrollTo(this.wrap, 56);                      // the controls sit below the score: bring the score up
+    this.selectBtn.textContent = "First bar";
+    this._toast("First bar");
+    this._scrollTo(this.wrap, 56, this._panelIsSheet());
   }
-  _endSelecting(msg) { this.selecting = null; this.root.classList.remove("sp-selecting"); this.selectBtn.setAttribute("aria-pressed", "false"); this._toast(msg, 2500); }
+  _endSelecting(msg) { this.selecting = null; this.root.classList.remove("sp-selecting"); this.selectBtn.textContent = "Mark bars"; this._toast(msg); }
   _barAt(x, y) {   // the bar under a point, by geometry: a click between the staff lines (which hits the svg, not the bar) counts too
     return this.measures.find((m) => { const g = this.measureEls?.get(m.id); if (!g) return false; const r = g.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
   }
@@ -975,15 +1235,15 @@ export class ScorePlayer {
     const m = this._barAt(e.clientX, e.clientY);
     if (!m) return;
     if (this.selecting) {
-      if (this.selecting.step === 0) { this.selecting = { step: 1, a: m.n }; this._toast(`${m.n} – tap the last bar`); return; }
+      if (this.selecting.step === 0) { this.selecting = { step: 1, a: m.n }; this.selectBtn.textContent = "Last bar"; this._toast("Last bar"); return; }
       const a = Math.min(this.selecting.a, m.n), b = Math.max(this.selecting.a, m.n);
-      this._endSelecting(a === b ? `Loop: bar ${a}` : `Loop: bars ${a}–${b}`);
+      this._endSelecting(a === b ? `Bar ${a}` : `Bars ${a}–${b}`);
       this._setLoop({ on: true, a, b }); return;
     }
     if (e.shiftKey && this.loop.a) { this._setLoop({ on: true, b: Math.max(m.n, this.loop.a) }); return; }
     this.seekBar(m.n);
     if (this.sheet || (!this.playing && this._isFlagged(m.n))) this.openSheet(m.n);   // paused, a tinted bar opens its close-up; with the close-up open, a tap moves it
-    else if (this.playing && this._isFlagged(m.n)) this._toast("Pause to check this bar", 2000);
+    else if (this.playing && this._isFlagged(m.n)) this._toast("Pause, then tap the bar");
   }
   // press and hold (or right click) on any bar opens its close-up
   _wireLongPress() {
@@ -1001,10 +1261,12 @@ export class ScorePlayer {
 
   // ---------- the score as the singer corrects it: the server's reading (base) plus the fixes (ops), see edit.js
   _newScan() {   // a new upload: nothing of the last one carries over
+    this.root.classList.add("sp-reading");
+    clearTimeout(this.checkTimer); this.justChecked = null;
     this.ops = []; this.opSeq = 0; this.checked = new Set(); this.sources = { bars: [], systems: {}, images: {}, parts: {}, pages: [] }; this.imgs = new Map();
     this.workDoc = null; this.baseXml = null; this.baseDoc = null; this.doubts = null; this.transpose = 0;
     this.checksEl.hidden = true; this.checksBody.replaceChildren(); this.toggleMore(false);
-    if (this.trOut) this.trOut.textContent = "±0";
+    if (this.trOut) this.trOut.textContent = "Original";
     this.root.dataset.transpose = "0";
     this.closeSheet();
   }
@@ -1023,46 +1285,40 @@ export class ScorePlayer {
   // ---------- the bar sheet: your page next to the engraved bar, and the quick fixes
   _buildSheet() {
     const btn = (cls, label, text, fn) => el("button", { class: `sp-btn ${cls}`, type: "button", "aria-label": label, title: label, onclick: fn }, text);
-    const ib = (cls, label, name, fn) => { const b = btn(cls, label, "", fn); b.innerHTML = `<span class="sp-ico" aria-hidden="true">${ICON[name]}</span>`; return b; };
     this.sheetTitle = el("h3", { class: "sp-sheet-title" });
-    this.pitchName = el("span", { class: "sp-pitch-name", "aria-label": "Chosen note" });
-    this.fillMark = el("span", { class: "sp-fill-mark", hidden: true });
     this.srcCanvas = el("canvas", { class: "sp-src-canvas" });
     this.srcMsg = el("p", { class: "sp-src-msg" });
     this.srcBox = el("div", { class: "sp-src-box" }, this.srcCanvas);
-    this.srcFig = el("figure", { class: "sp-fig sp-src", "aria-label": "Your page" }, this.srcBox, this.srcMsg);
+    this.srcFig = el("figure", { class: "sp-fig sp-src" }, el("figcaption", {}, "Your page"), this.srcBox, this.srcMsg);
     this.engEl = el("div", { class: "sp-eng-svg" });
     this.engMsg = el("p", { class: "sp-src-msg" });
-    this.engFig = el("figure", { class: "sp-fig sp-eng", "aria-label": "What was read" }, this.engEl, this.engMsg);
-    this.prevBtn = ib("sp-prev", "Previous note", "left", () => this._moveSel(-1));
-    this.nextBtn = ib("sp-next", "Next note", "right", () => this._moveSel(1));
-    this.upBtn = ib("sp-up", "Higher", "up", () => this._fixSel((id) => ({ t: "step", id, d: 1 })));
-    this.downBtn = ib("sp-down", "Lower", "down", () => this._fixSel((id) => ({ t: "step", id, d: -1 })));
-    this.sharpBtn = ib("sp-sharp", "Sharp", "sharp", () => this._fixSel((id) => ({ t: "acc", id, a: 1 })));
-    this.flatBtn = ib("sp-flat", "Flat", "flat", () => this._fixSel((id) => ({ t: "acc", id, a: -1 })));
-    // note values: the plain value (the dot is kept), and the dot on or off
-    this.lenBtns = Edit.LENGTHS.filter((L) => !L.dots).map((L) => { const b = ib("sp-len", L.label, LENGTH_ICON[L.type], () => this._fixSel((id) => ({ t: "len", id, q: this._withDot(L.q, id) })));
-      b.dataset.q = L.q; b.setAttribute("aria-pressed", "false"); return b; });
-    this.dotBtn = ib("sp-dot", "Dotted", "dot", () => this._fixSel((id) => ({ t: "len", id, q: this._toggledDot(id) })));
-    this.dotBtn.setAttribute("aria-pressed", "false");
-    this.restBtn = ib("sp-torest", "Make this note a rest", "rest", () => this._fixSel((id) => ({ t: "rest", id })));
-    this.addRestBtn = ib("sp-addrest", "Add a rest after this note", "addrest", () => this._fixSel((id) => ({ t: "addrest", id, qs: this._restLengths(), nid: ++this.opSeq * 100 })));
-    this.delBtn = ib("sp-del", "Remove this note", "trash", () => this._fixSel((id) => ({ t: "del", id })));
-    this.fillEl = el("p", { class: "sp-fill sp-vh", role: "status", "aria-live": "polite" });
-    this.sheetUndo = ib("sp-sheet-undo", "Undo the last fix", "undo", () => this.undo());
-    this.checkBtn = ib("sp-check-bar", "Mark this bar as checked", "check", () => this.markChecked());
+    this.engFig = el("figure", { class: "sp-fig sp-eng" }, el("figcaption", {}, "Scan"), this.engEl, this.engMsg);
+    this.prevBtn = btn("sp-prev", "Previous note", "‹", () => this._moveSel(-1));
+    this.nextBtn = btn("sp-next", "Next note", "›", () => this._moveSel(1));
+    this.upBtn = btn("sp-up", "Higher", "↑", () => this._fixSel((id) => ({ t: "step", id, d: 1 })));
+    this.downBtn = btn("sp-down", "Lower", "↓", () => this._fixSel((id) => ({ t: "step", id, d: -1 })));
+    this.sharpBtn = btn("sp-sharp", "Sharp", "♯", () => this._fixSel((id) => ({ t: "acc", id, a: 1 })));
+    this.flatBtn = btn("sp-flat", "Flat", "♭", () => this._fixSel((id) => ({ t: "acc", id, a: -1 })));
+    this.lenBtns = Edit.LENGTHS.map((L) => el("button", { class: "sp-btn sp-len", type: "button", "data-q": L.q, "aria-pressed": "false", onclick: () => this._fixSel((id) => ({ t: "len", id, q: L.q })) }, noteValue(L)));
+    this.lenBtns.forEach((button, i) => button.setAttribute("aria-label", Edit.LENGTHS[i].label));
+    this.restBtn = btn("sp-torest", "Make this note a rest", "Make rest", () => this._fixSel((id) => ({ t: "rest", id })));
+    this.delBtn = btn("sp-del", "Remove this note", "Remove", () => this._fixSel((id) => ({ t: "del", id })));
+    this.addRestBtn = btn("sp-addrest", "Add a rest after this note", "Add rest", () => this._fixSel((id) => ({ t: "addrest", id, qs: this._restLengths(), nid: ++this.opSeq * 100 })));
+    this.fillEl = el("p", { class: "sp-fill", role: "status", "aria-live": "polite" });
     this.editEl = el("div", { class: "sp-edit" },
-      el("div", { class: "sp-edit-row sp-edit-pitch", role: "group", "aria-label": "Pitch" }, this.prevBtn, this.nextBtn, this.upBtn, this.downBtn, this.sharpBtn, this.flatBtn),
-      el("div", { class: "sp-edit-row sp-edit-len", role: "group", "aria-label": "Length" }, ...this.lenBtns, this.dotBtn),
-      el("div", { class: "sp-edit-row sp-edit-act" }, this.restBtn, this.addRestBtn, this.delBtn, el("span", { class: "sp-cell" }), this.sheetUndo, this.checkBtn), this.fillEl);
-    this.whyBtn = ib("sp-why", "Why this bar is tinted", "info", () => { this.noteEl.hidden = !this.noteEl.hidden; this.whyBtn.setAttribute("aria-expanded", String(!this.noteEl.hidden)); });
-    this.nextFlagBtn = ib("sp-next-flag", "Next bar to check", "nextflag", () => this._nextFlagged());
-    this.closeBtn = ib("sp-sheet-close", "Close", "close", () => this.closeSheet());
+      el("div", { class: "sp-edit-row sp-edit-pitch" }, this.prevBtn, this.nextBtn, this.upBtn, this.downBtn, this.sharpBtn, this.flatBtn),
+      el("div", { class: "sp-edit-row sp-edit-len", role: "group", "aria-label": "Length" }, ...this.lenBtns),
+      el("div", { class: "sp-edit-row" }, this.restBtn, this.delBtn, this.addRestBtn), this.fillEl);
+    this.sheetUndo = btn("sp-sheet-undo", "Undo the last fix", "Undo", () => this.undo());
+    this.checkBtn = btn("sp-check-bar", "Mark this bar as checked", "Checked ✓", () => this.markChecked());
+    this.nextFlagBtn = btn("sp-next-flag", "Go to the next tinted bar", "Next tinted ›", () => this._nextFlagged());
+    this.closeBtn = btn("sp-sheet-close", "Close", "✕", () => this.closeSheet());
     this.playBarBtn = btn("sp-play-bar", "Play this bar", "", () => this.sheet && this._enqueue(() => this._audition(this.sheet.bar), "Could not play the bar: "));
-    this.playBarBtn.innerHTML = `<span class="sp-ico" aria-hidden="true">${ICON.play}</span>`;
+    this.playBarBtn.append(metronome());
     this.sheetEl = el("section", { class: "sp-sheet", hidden: true, role: "dialog", "aria-label": "Check a bar" },
-      el("div", { class: "sp-sheet-head" }, this.sheetTitle, this.pitchName, this.fillMark, el("span", { class: "sp-gap" }), this.whyBtn, this.playBarBtn, this.nextFlagBtn, this.closeBtn),
-      this.noteEl, el("div", { class: "sp-scroll" }, el("div", { class: "sp-compare" }, this.srcFig, this.engFig)), this.editEl);
+      el("div", { class: "sp-sheet-head" }, this.sheetTitle, this.playBarBtn, this.nextFlagBtn, this.closeBtn),
+      el("div", { class: "sp-scroll" }, el("div", { class: "sp-compare" }, this.srcFig, this.engFig), this.noteEl), this.editEl,
+      el("div", { class: "sp-sheet-foot" }, this.sheetUndo, this.checkBtn));
     this.engEl.addEventListener("click", (e) => this._onEngClick(e));
   }
   openSheet(n) {
@@ -1074,8 +1330,9 @@ export class ScorePlayer {
     this._renderSheet();
     this._clearOfSheet(n);
   }
-  closeSheet() { if (!this.sheet && this.sheetEl.hidden) return; this.sheet = null; this.sheetEl.hidden = true; this.root.classList.remove("sp-sheeting"); document.body.style.paddingBottom = this.barH ? this.barH + 12 + "px" : ""; }
-  _clearOfSheet(n) {   // the tapped bar must stay in view above the sheet
+  closeSheet() { if (!this.sheet && this.sheetEl.hidden) return; this.sheet = null; this.sheetEl.hidden = true; this.root.classList.remove("sp-sheeting"); document.body.style.paddingBottom = this.barH && this._pageScrolls() ? this.barH + 12 + "px" : ""; }
+  _clearOfSheet(n) {
+    if (!this._panelIsSheet()) return;   // the tapped bar must stay in view above the sheet
     requestAnimationFrame(() => {
       const m = this.measures[n - 1], g = m && this.measureEls?.get(m.id); if (!g || this.sheetEl.hidden) return;
       const sh = this.sheetEl.getBoundingClientRect().height;
@@ -1088,12 +1345,16 @@ export class ScorePlayer {
   _renderSheet() {
     const sh = this.sheet; if (!sh) return;
     const n = sh.bar, say = this.doubtSay(n, false), flagged = this._isFlagged(n);
-    this.sheetTitle.textContent = `Bar ${n}`;
-    this.sheetTitle.setAttribute("aria-label", `Bar ${n}` + (this.parts.length > 1 ? `, ${this.myPart}` : ""));
-    this.noteText.textContent = say; this.noteEl.hidden = true; this._noteBar = n;
-    this.whyBtn.hidden = !(flagged && say); this.whyBtn.setAttribute("aria-expanded", "false");
+    this.sheetTitle.textContent = `Bar ${n}` + (this.parts.length > 1 ? ` · ${this.myPart}` : "");
+    const kinds = this._flagged().find(x => x.bar === n)?.kinds;
+    sh.words = kinds?.length && kinds.every(k => k === "lyrics");
+    const reasons = { lyrics: "Word without a note", length: "Uneven bar length", repaired: "Parts realigned", photo: "Unclear photo" };
+    this.noteText.textContent = reasons[kinds?.[0]] || "Readings disagree";
+    this.noteText.title = say;
+    this.noteText.setAttribute("aria-label", say);
+    this.noteEl.hidden = !(flagged && say); this._noteBar = n;
     this.checkBtn.hidden = !flagged;
-    this.nextFlagBtn.style.visibility = this._flagged().some((x) => x.bar !== n) ? "" : "hidden";
+    this.nextFlagBtn.hidden = this._flagged().filter((x) => x.bar !== n).length === 0;
     this.sheetUndo.disabled = !this.ops.length;
     this._drawSource(n);
     this._drawEngraved(n);
@@ -1128,10 +1389,10 @@ export class ScorePlayer {
     this.srcFig.hidden = none;                                      // opened from a file: there is no page
     if (none) return;
     this.srcMsg.textContent = ""; this.srcBox.classList.toggle("sp-page-box", !!crop?.page);
-    this.srcFig.setAttribute("aria-label", crop?.page ? "Your page (the bar was not found on it)" : "Your page");
+    this.srcFig.querySelector("figcaption").textContent = crop?.page ? "Full page" : "Your page";
     const imgP = crop ? this._image(crop.key) : null;
-    if (!crop || !imgP) { this.srcCanvas.width = this.srcCanvas.height = 0; this.srcMsg.textContent = "Page not read yet."; return; }
-    let img; try { img = await imgP; } catch (e) { this.srcMsg.textContent = "Page picture unavailable."; return; }
+    if (!crop || !imgP) { this.srcCanvas.width = this.srcCanvas.height = 0; this.srcMsg.textContent = "Waiting for page…"; return; }
+    let img; try { img = await imgP; } catch (e) { this.srcMsg.textContent = "The page picture could not be shown."; return; }
     if (token !== this._srcToken) return;
     const cw = Math.max(200, this.srcBox.clientWidth || this.srcFig.clientWidth || 320), dpr = Math.min(2, window.devicePixelRatio || 1);
     const sx = crop.page ? 0 : crop.x0, sy = crop.page ? 0 : crop.y0, sw = crop.page ? img.naturalWidth : crop.x1 - crop.x0, sh = crop.page ? img.naturalHeight : crop.y1 - crop.y0;
@@ -1142,7 +1403,7 @@ export class ScorePlayer {
     const c = this.srcCanvas; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + "px"; c.style.height = h + "px";
     const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-    if (crop.page) this.srcMsg.textContent = `This is the whole page. Look for bar ${n}.`;
+    if (crop.page) this.srcMsg.textContent = `Locate bar ${n}`;
     this.lastCrop = { bar: n, key: crop.key, w, h, page: !!crop.page };
   }
 
@@ -1159,6 +1420,7 @@ export class ScorePlayer {
       if (!this.tk2.loadData(xml)) throw new Error("Verovio could not read the bar");
       setSanitizedSvg(this.engEl, this.tk2.renderToSVG(1));
       this._nudgeLyrics(this.engEl);
+      if (sh.words) this.engEl.querySelectorAll("g.syl").forEach(g => g.classList.add("sp-question-word"));
     } catch (e) { console.error(e); this.engMsg.textContent = "This bar could not be drawn: " + e.message; return; }
     this.editEl.hidden = false;
     const part = this.workDoc.querySelectorAll("score-partwise > part")[this._myPartIdx()], ev = Edit.eventsOfBar(part, n - 1);
@@ -1175,11 +1437,11 @@ export class ScorePlayer {
     let best = null, bd = 1e9;
     for (const g of hits) { const r = g.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.right) / 2) + (e.clientY < r.top - 60 || e.clientY > r.bottom + 60 ? 200 : 0); if (d < bd) { bd = d; best = g; } }
     const ev = this._events().find((x) => x.ids.includes(best.id));
-    if (ev) { this.sheet.sel = ev.id; this._markSel(); }
+    if (ev) { this.sheet.manual = true; this.sheet.sel = ev.id; this._markSel(); }
   }
   _moveSel(d) {
     const ev = this._events(), i = ev.findIndex((x) => x.ids.includes(this.sheet.sel)), j = clamp(i + d, 0, ev.length - 1);
-    if (ev[j]) { this.sheet.sel = ev[j].id; this._markSel(); }
+    if (ev[j]) { this.sheet.manual = true; this.sheet.sel = ev[j].id; this._markSel(); }
   }
   _markSel() {
     const sh = this.sheet; if (!sh) return;
@@ -1188,52 +1450,29 @@ export class ScorePlayer {
     const ev = this._events(), at = ev.findIndex((x) => x.ids.includes(sh.sel)), cur = ev[at];
     const g = cur && this.engEl.querySelector("#" + CSS.escape(cur.id));
     if (g) {
-      g.classList.add("sp-sel");
+      this.engEl.classList.toggle("sp-lyrics-doubt", !!sh.words && !sh.manual);
+      if (!sh.words || sh.manual) g.classList.add("sp-sel");
       const r = g.getBoundingClientRect(), w = this.engEl.getBoundingClientRect();
       this.engEl.append(el("div", { class: "sp-selbox", style: `left:${r.left - w.left - 6}px;top:${r.top - w.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px` }));
     }
     const rest = !!cur?.rest, enabled = !!cur;
     for (const b of [this.upBtn, this.downBtn, this.sharpBtn, this.flatBtn]) b.disabled = !enabled || rest;
-    for (const b of [...this.lenBtns, this.dotBtn, this.restBtn, this.delBtn, this.addRestBtn]) b.disabled = !enabled;
+    for (const b of [...this.lenBtns, this.restBtn, this.delBtn, this.addRestBtn]) b.disabled = !enabled;
     this.restBtn.disabled = !enabled || rest;
     this.prevBtn.disabled = at <= 0; this.nextBtn.disabled = at < 0 || at >= ev.length - 1;
     // the length of the chosen note and what the bar holds now
     if (cur) {
       const { note, part, measureIdx } = Edit.find(this.workDoc, cur.id), div = Edit.context(part, measureIdx).divisions, q = Edit.lengthOf(note, div);
-      const L = Edit.LENGTHS.find((x) => Math.abs(x.q - q) < 1e-6);
-      for (const b of this.lenBtns) b.setAttribute("aria-pressed", String(!!L && Math.abs(+b.dataset.q * (L.dots ? 1.5 : 1) - q) < 1e-6));
-      this.dotBtn.setAttribute("aria-pressed", String(!!L?.dots));
+      for (const b of this.lenBtns) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.q - q) < 1e-6));
       const f = Edit.fill(this.workDoc, cur.id, this.baseDoc);
-      this.pitchName.textContent = rest ? "" : Edit.nameOf(note).replace(/^([A-G])#/, "$1♯").replace(/^([A-G])b/, "$1♭");
-      this.fillEl.textContent = (sh.msg ? sh.msg + " " : "") + f.text;
+      const pitch = rest ? "Rest" : Edit.nameOf(note);
+      const amount = Math.abs(f.diff);
+      const length = ({0.25:"¹⁄₁₆", 0.5:"⅛", 0.75:"³⁄₁₆", 1:"¼", 1.5:"⅜", 2:"½", 3:"¾", 4:"1"})[amount] || `${+(amount / 4).toFixed(4)}`;
+      this.fillEl.textContent = f.ok ? (sh.msg || pitch) : `${f.diff > 0 ? "Short" : "Over"} by ${length}`;
+      this.fillEl.title = `${pitch}. ${f.text}`;
       this.fillEl.dataset.ok = String(f.ok); this.fillEl.dataset.diff = String(f.diff);
-      this._showFill(f);
-    } else { this.fillEl.textContent = sh.msg || ""; this.pitchName.textContent = ""; this.fillMark.hidden = true; }
+    } else this.fillEl.textContent = sh.msg || "";
     this.sheetUndo.disabled = !this.ops.length;
-  }
-  // a beat mismatch, shown as the missing (−) or extra (+) note values; nothing when the bar adds up
-  _showFill(f) {
-    const off = !f.ok && Math.abs(f.diff) > 1e-6;
-    this.fillMark.hidden = !off; this.root.dataset.fill = off ? (f.diff > 0 ? "short" : "over") : "ok";
-    if (!off) return;
-    const byQ = new Map(Edit.LENGTHS.map((L) => [L.q, L]));
-    const parts = Edit.decompose(Math.abs(f.diff)).map((q) => byQ.get(q)).filter(Boolean);
-    this.fillMark.innerHTML = `<span aria-hidden="true">${f.diff > 0 ? "−" : "+"}</span>` + parts.map((L) => `<span class="sp-ico" aria-hidden="true">${ICON[LENGTH_ICON[L.type]]}</span>${L.dots ? '<span class="sp-ico sp-dotted" aria-hidden="true">' + ICON.dot + "</span>" : ""}`).join("");
-    this.fillMark.title = f.text; this.fillMark.setAttribute("aria-label", f.text);
-  }
-  // the length a value button gives the chosen note (its dot kept), and the length with the dot toggled
-  _withDot(q, id) {
-    const { note, part, measureIdx } = Edit.find(this.workDoc, id), cur = Edit.LENGTHS.find((x) => Math.abs(x.q - Edit.lengthOf(note, Edit.context(part, measureIdx).divisions)) < 1e-6);
-    const dotted = Edit.LENGTHS.find((x) => x.dots && Math.abs(x.q - q * 1.5) < 1e-6);
-    return cur?.dots && dotted ? dotted.q : q;
-  }
-  _toggledDot(id) {
-    const { note, part, measureIdx } = Edit.find(this.workDoc, id), q = Edit.lengthOf(note, Edit.context(part, measureIdx).divisions);
-    const cur = Edit.LENGTHS.find((x) => Math.abs(x.q - q) < 1e-6);
-    if (cur?.dots) return q / 1.5;
-    const dotted = Edit.LENGTHS.find((x) => x.dots && Math.abs(x.q - q * 1.5) < 1e-6);
-    if (!dotted) throw new Edit.EditError("No dotted value for this note.");
-    return dotted.q;
   }
   _restLengths() {   // an added rest fills what the bar lacks (in as many rests as the list needs), else one quarter
     const f = this.sheet.sel ? Edit.fill(this.workDoc, this.sheet.sel, this.baseDoc) : null;
@@ -1244,10 +1483,8 @@ export class ScorePlayer {
   // ---------- a fix: change the score, engrave it, and play the bar at once
   _fixSel(make) {
     if (!this.sheet?.sel || !this.editable()) return Promise.resolve();
-    return this._enqueue(() => {
-      let op; try { op = make(this.sheet.sel); } catch (e) { if (e instanceof Edit.EditError) { this._toast(e.message, 2500); return; } throw e; }
-      return this._fixNow(op);
-    }, "Could not make the fix: ");
+    this.sheet.manual = true;
+    return this._enqueue(() => this._fixNow(make(this.sheet.sel)), "Could not make the fix: ");
   }
   async _fixNow(op) {
     const sh = this.sheet; if (!sh) return;
@@ -1255,13 +1492,13 @@ export class ScorePlayer {
     const before = (() => { try { return Edit.nameOf(Edit.find(r.doc, op.id).note); } catch (e) { return ""; } })();
     let sel;
     try { sel = Edit.apply(r.doc, op); } catch (e) {
-      if (e instanceof Edit.EditError) { sh.msg = e.message; this._markSel(); this._toast(e.message, 2500); return; }
+      if (e instanceof Edit.EditError) { sh.msg = e.message; this._markSel(); return; }
       throw e;
     }
     const after = (() => { try { return Edit.nameOf(Edit.find(r.doc, sel || op.id).note); } catch (e) { return ""; } })();
     this.ops = [...this.ops, op]; this.workDoc = r.doc;
     sh.sel = sel;
-    sh.msg = { step: `${before} → ${after}.`, acc: `${before} → ${after}.`, len: "Length changed.", rest: "Now a rest.", del: "Note removed.", addrest: "Rest added." }[op.t] || "";
+    sh.msg = { step: `${before} → ${after}`, acc: `${before} → ${after}`, del: "Note removed", addrest: "Rest added" }[op.t] || "";
     const t0 = performance.now();
     await this._showWork(true);
     const t1 = performance.now();
@@ -1278,7 +1515,7 @@ export class ScorePlayer {
     return this._enqueue(async () => {
       const gone = this.ops[this.ops.length - 1], r = Edit.build(this.baseXml, this.ops.slice(0, -1));
       this.ops = r.kept; this.workDoc = r.doc;
-      if (this.sheet) { this.sheet.msg = "Undone."; if (gone && gone.nid != null && this.sheet.sel === "spx" + gone.nid) this.sheet.sel = null; }
+      if (this.sheet) { this.sheet.msg = ""; if (gone && gone.nid != null && this.sheet.sel === "spx" + gone.nid) this.sheet.sel = null; }
       await this._showWork(true);
       if (this.sheet) await this._audition(this.sheet.bar);
     }, "Could not undo: ");
@@ -1295,10 +1532,17 @@ export class ScorePlayer {
     if (!this.sheet) return;
     const n = this.sheet.bar, pi = this._myPartIdx();
     this.checked.add(pi + ":" + n);
+    this.justChecked = { part: pi, bar: n };
+    clearTimeout(this.checkTimer);
+    this.checkTimer = setTimeout(() => {
+      this.justChecked = null;
+      this.wrap.querySelector(".sp-checked")?.remove();
+    }, 2500);
     this._drawDoubts();
     const next = this._flagged().find((x) => x.bar > n) || this._flagged()[0];
-    if (next) { this.seekBar(next.bar); this.openSheet(next.bar); this._toast(`Bar ${n} ✓`, 1500); }
-    else { this.closeSheet(); this._toast("All bars checked ✓", 2500); }
+    if (next) { this.seekBar(next.bar); this.openSheet(next.bar); }
+    else this.closeSheet();
+    this._toast("Checked");
   }
   _nextFlagged() {
     const n = this.sheet?.bar || 0, f = this._flagged(), next = f.find((x) => x.bar > n) || f[0];
@@ -1309,9 +1553,17 @@ export class ScorePlayer {
   currentQ() {
     const seq = this.audio.seq;
     if (!this.playing || !seq) return this.posQ;
-    return this.tickOfSec(seq.currentTime) / this.ppq;
+    const cinSec = this._seqCinSec || 0;
+    if (this._countingPlay && (this._expectCountIn || seq.currentTime < cinSec - 1e-3)) return this._seqStartQ || 0;
+    return this.tickOfSec((this._seqBaseSec || 0) + Math.max(0, seq.currentTime - cinSec)) / this.ppq;
   }
-  _seekToQ(q) { this.posQ = q; if (this.audio.seq) this.audio.seq.currentTime = this.secOfTick(q * this.ppq); this._updatePos(); this._moveCursor(true); }
+  _seekSequence(q) {
+    // The sequencer skips events strictly before the seek time. Allow for floating-point drift at the downbeat.
+    const cinSec = this._seqCinSec || 0;
+    const rel = Math.max(0, this.secOfTick(q * this.ppq) - (this._seqBaseSec || 0));
+    this.audio.seq.currentTime = Math.max(0, cinSec + rel - 1e-8);
+  }
+  _seekToQ(q) { this.posQ = q; if (this.audio.seq) this._seekSequence(q); this._updatePos(); this._moveCursor(true); }
   seekBar(n) { const m = this.measures[clamp(n, 1, this.measures.length) - 1]; if (m) this._seekToQ(m.q); }
   rewind() { const was = this.playing; if (was) this._pauseNow(); this._seekToQ(this.loop.on ? this.measures[this.loop.a - 1].q : 0); if (was) this.play(); }
   toggle() { return this.playing ? this.pause() : this.play(); }
@@ -1325,47 +1577,62 @@ export class ScorePlayer {
     const a = await this.audio.init();
     await a.ctx.resume();
     this.playing = true; const token = this._token = Symbol("play");
-    this.playBtn.innerHTML = `<span class="sp-ico" aria-hidden="true">${ICON.pause}</span>`; this.playBtn.setAttribute("aria-label", "Pause"); this.root.classList.add("sp-playing");
+    if (this._seqHasCountIn !== !!this.countIn) {
+      await this._loadSequence();
+      if (this._token !== token) return;
+    }
+    this.playBtn.setAttribute("aria-label", "Pause"); this.root.classList.add("sp-playing");
     this.cursor.hidden = false;
     let q = this.posQ;
     if (this.loop.on) { const m = this.measures[this.loop.a - 1]; if (q < m.q || q >= this.measures[this.loop.b - 1].qEnd) q = m.q; }
     if (q >= this.totalQ - 0.01) q = 0;
-    a.seq.currentTime = this.secOfTick(q * this.ppq);
-    if (this.countIn && q <= (this.measures[this.loop.on ? this.loop.a - 1 : 0]?.q ?? 0) + 1e-6) await this._clicks(token);
+    const startQ = this.measures[this.loop.on ? this.loop.a - 1 : 0]?.q ?? 0;
+    const doCountIn = this.countIn && q <= startQ + 1e-6 && (this._seqCinSec || 0) > 0;
+    this._countingPlay = doCountIn;
+    if (doCountIn) {
+      this._expectCountIn = true;
+      this.counting = true; this.root.classList.add("sp-counting");
+      this.posVal.textContent = "1"; this.posEl.firstChild.textContent = "Count-in";
+      a.setClickChannel();
+      a.seq.currentTime = 0;
+    } else {
+      this._expectCountIn = false;
+      this.counting = false; this.root.classList.remove("sp-counting");
+      this._seekSequence(q);
+    }
     if (this._token !== token) return;
     a.seq.playbackRate = this.scale; a.seq.play();
     this._tick();
   }
-  async _clicks(token) {
-    const { count, unit } = this.meter, compound = unit === 8 && count % 3 === 0 && count > 3;
-    const n = compound ? count / 3 : count, beatQ = compound ? 1.5 : 4 / unit;
-    const beatMs = beatQ * 60000 / (this.qbpm() * this.scale), s = this.audio.synth, t0 = performance.now();
-    this.counting = true; this.root.classList.add("sp-counting");
-    for (let i = 0; i < n; i++) {
-      const due = t0 + i * beatMs; await sleep(Math.max(0, due - performance.now()));
-      if (this._token !== token) { this.counting = false; return; }
-      const note = i === 0 ? 76 : 77; s.noteOn(CLICK_CH, note, i === 0 ? 120 : 90); setTimeout(() => s.noteOff(CLICK_CH, note), 120);
-      this.posVal.textContent = String(i + 1); this.posEl.firstChild.textContent = "Count-in";
-    }
-    await sleep(Math.max(0, t0 + n * beatMs - performance.now()));
-    this.counting = false; this.root.classList.remove("sp-counting"); this.posEl.firstChild.textContent = "Bar";
-  }
   _pauseNow() {
     if (!this.playing) return;
-    this.posQ = this.currentQ(); this.playing = false; this._token = null;
+    this.posQ = this.currentQ(); this.playing = false; this._token = null; this._expectCountIn = false; this._countingPlay = false;
     this.audio.seq?.pause(); this.audio.synth?.stopAll();
-    this.playBtn.innerHTML = `<span class="sp-ico" aria-hidden="true">${ICON.play}</span>`; this.playBtn.setAttribute("aria-label", "Play"); this.root.classList.remove("sp-playing", "sp-counting");
+    this.playBtn.setAttribute("aria-label", "Play"); this.root.classList.remove("sp-playing", "sp-counting");
     this.counting = false; this.posEl.firstChild.textContent = "Bar";
   }
   pause() { this._pauseNow(); this._updatePos(); }
   _tick() {
     if (!this.playing) return;
     const seq = this.audio.seq;
-    if (!this.counting) {
-      if (this._stopAtQ != null && this.currentQ() >= this._stopAtQ - 0.02) { const q0 = this._auditFrom; this._stopAtQ = null; this._pauseNow(); this._seekToQ(q0 ?? 0); return; }   // a bar played to hear a fix
-      if (!this.loop.on && (seq.isFinished || seq.currentTime >= this.secOfTick(this.totalQ * this.ppq) + 0.4)) { this._pauseNow(); this.posQ = 0; this._seekToQ(0); this._moveCursor(true); return; }
-      this._moveCursor(false); this._updatePos();
+    const cinSec = this._seqCinSec || 0;
+    if (this._countingPlay) {
+      if (this._expectCountIn && seq.currentTime < cinSec - 1e-3) this._expectCountIn = false;
+      if (this._expectCountIn || (cinSec > 0 && seq.currentTime < cinSec - 1e-3)) {
+        if (!this.counting) { this.counting = true; this.root.classList.add("sp-counting"); }
+        const beatSec = this._seqBeatSec || 0.5;
+        const beatIdx = clamp(Math.floor(Math.max(0, seq.currentTime) / beatSec) + 1, 1, this._seqCountBeats || 4);
+        if (this.posEl.firstChild.textContent !== "Count-in") this.posEl.firstChild.textContent = "Count-in";
+        if (this.posVal.textContent !== String(beatIdx)) this.posVal.textContent = String(beatIdx);
+        requestAnimationFrame(() => this._tick());
+        return;
+      }
+      this._countingPlay = false;
     }
+    if (this.counting) { this.counting = false; this.root.classList.remove("sp-counting"); this.posEl.firstChild.textContent = "Bar"; }
+    if (this._stopAtQ != null && this.currentQ() >= this._stopAtQ - 0.02) { const q0 = this._auditFrom; this._stopAtQ = null; this._pauseNow(); this._seekToQ(q0 ?? 0); return; }   // a bar played to hear a fix
+    if (!this.loop.on && (seq.isFinished || seq.currentTime >= cinSec + this.secOfTick(this.totalQ * this.ppq) + 0.4)) { this._pauseNow(); this.posQ = 0; this._seekToQ(0); this._moveCursor(true); return; }
+    this._moveCursor(false); this._updatePos();
     requestAnimationFrame(() => this._tick());
   }
 
@@ -1379,7 +1646,15 @@ export class ScorePlayer {
   _updatePos() {
     if (this.counting) return;
     const b = this.barAt(this.currentQ()), n = this.measures.length;
-    this.posVal.textContent = `${b}\u2009/\u2009${n}`;
+    const beat = this.currentQ() / this._beatLength();
+    const swing = (this.playing ? 19 * Math.cos(Math.PI * beat) : 0) + "deg";
+    this.playBtn.style.setProperty("--swing", swing);
+    if (this.sheet) this.playBarBtn.style.setProperty("--swing", swing);
+    if (this.posVal.dataset.bar !== b + "/" + n || this.posVal.childElementCount === 0) {
+      this.posVal.dataset.bar = b + "/" + n;
+      this.posVal.classList.toggle("sp-long", n >= 100 || b >= 100);
+      this.posVal.replaceChildren(el("span", {}, String(b)), " / ", el("span", {}, String(n)));
+    }
     if (this._progBar === b && this._progN === n) return;
     this._progBar = b; this._progN = n;
     this.progFill.style.width = n ? `${(100 * b / n).toFixed(2)}%` : "0";
@@ -1417,7 +1692,15 @@ export class ScorePlayer {
   // keep the system that is playing in view above the bottom bar; a singer who scrolled by hand is left alone for a few seconds
   _follow(s) {
     if (performance.now() - (this._userScrollAt || -1e9) < 4000) return;
-    const vh = innerHeight, bar = this.barH || 0, top = 12, bottom = vh - bar - 16;
+    if (!this._pageScrolls()) {
+      const page = this.viewport.getBoundingClientRect();
+      if (s.top >= page.top && s.bottom <= page.bottom) return;
+      this._autoScrollAt = performance.now();
+      this.viewport.scrollBy({ top: s.top - page.top - Math.max(6, (page.height - s.height) * .22), behavior: "smooth" });
+      this.scrolls = (this.scrolls || 0) + 1;
+      return;
+    }
+    const vh = innerHeight, bar = this.barH || 0, top = 12, bottom = vh - bar - (this.view === "full" ? 6 : 16);
     if (s.top >= top && s.bottom <= bottom) return;
     const want = Math.max(top, (bottom - s.height) * 0.3);   // upper part of the free area: the next bars stay below
     this._autoScrollAt = performance.now();
@@ -1446,11 +1729,12 @@ export class ScorePlayer {
     if (this._cueNote) { a.synth.noteOff(this._cueNote.ch, this._cueNote.pitch); this._cueNote = null; }
     const c = a.synth.midiChannels?.[cue.part.ch];
     if (c) c.setSystemParameter("gain", Math.max(0.9, this.gainOf(cue.part)));
+    a.synth.programChange(cue.part.ch, this._programOf(cue.part));
     a.synth.noteOn(cue.part.ch, cue.pitch, 105);
     this._cueNote = { ch: cue.part.ch, pitch: cue.pitch };
     const name = midiName(cue.pitch);
     this.lastCue = { part: cue.part.name, pitch: cue.pitch, name };
-    this._toast(`${cue.part.name} starting note: ${name}`, 2000);
+    this._toast(`${cue.part.name} · ${name}`);
     clearTimeout(this._cueT);
     this._cueT = setTimeout(() => {
       if (this._cueNote) { a.synth.noteOff(this._cueNote.ch, this._cueNote.pitch); this._cueNote = null; }
@@ -1472,7 +1756,7 @@ export class ScorePlayer {
     return pick ? clamp(pick.pitch + tr, 0, 127) : null;
   }
   _onMicStopped() {
-    this.micBtn.setAttribute("aria-pressed", "false"); this.micBtn.setAttribute("aria-label", "Check my pitch with the microphone");
+    this.micBtn.setAttribute("aria-pressed", "false"); this.micBtn.textContent = "Check pitch";
     this.pitchEl.hidden = true;
     this._sizeBar();
   }
@@ -1484,14 +1768,14 @@ export class ScorePlayer {
     try {
       await this.pitchTracker.start();
       if (!this.pitchTracker.active) return;
-      this.micBtn.setAttribute("aria-pressed", "true"); this.micBtn.setAttribute("aria-label", "Stop pitch check");
+      this.micBtn.setAttribute("aria-pressed", "true"); this.micBtn.textContent = "Stop check";
       this.pitchEl.hidden = false;
       this.pitchEl.dataset.state = "idle";
       this.pitchText.textContent = `Listening for ${this.myPart || "your part"}…`;
       if (this._panelIsSheet()) this.toggleMore(false);
       this._sizeBar();
     } catch (e) {
-      this._toast("Microphone unavailable: " + e.message, 3500);
+      this._toast("Microphone unavailable: " + e.message);
     }
   }
   feedPitchReading(reading) {
@@ -1538,7 +1822,7 @@ export class ScorePlayer {
     if (cin) {
       const { count, unit } = this.meter, compound = unit === 8 && count % 3 === 0 && count > 3;
       const n = compound ? count / 3 : count, beat = (compound ? 1.5 : 4 / unit) * ppq;
-      for (let i = 0; i < n; i++) clicks.push({ t0: Math.round(i * beat), t1: Math.round(i * beat + ppq / 8), pitch: i === 0 ? 76 : 77, vel: i === 0 ? 120 : 90 });
+      for (let i = 0; i < n; i++) clicks.push({ t0: Math.round(i * beat), t1: Math.round(i * beat + ppq / 8), pitch: i === 0 ? CLICK_HI : CLICK_LO, vel: i === 0 ? 120 : 90 });
     }
     if (this.metronome) clicks.push(...this._beatNotes(cin));
     if (clicks.length) ch.push({ ch: CLICK_CH, program: CLICK_PROGRAM, volume: 110, pan: 64, notes: clicks });
@@ -1552,6 +1836,8 @@ export class ScorePlayer {
   // Renders the whole score offline with the current balance; returns an AudioBuffer.
   async renderAudio(opts = {}) {
     const a = await this.audio.init(), E = a.E;
+    const needsInst = this.parts.some((p) => !CORE_PROGRAMS.has(opts.mixOverride?.get(p.name)?.program ?? this._programOf(p)));
+    if (needsInst) await a.ensureInstruments();
     const smf = this._bakedSmf({ countIn: opts.countIn ?? this.countIn, scale: opts.scale ?? this.scale, mixOverride: opts.mixOverride || null });
     const midi = E.BasicMIDI.fromArrayBuffer(smf);
     const cin = (opts.countIn ?? this.countIn) ? this._countInTicks() : 0, scale = opts.scale ?? this.scale;
@@ -1564,7 +1850,7 @@ export class ScorePlayer {
     await loadWorklet(ctx);
     const synth = new E.WorkletSynthesizer(ctx);
     synth.connect(ctx.destination);
-    await synth.startOfflineRender({ midiSequence: midi, loopCount: 0, soundBankList: [{ bankOffset: 0, soundBankBuffer: a.sfBuffer.slice(0) }] });
+    await synth.startOfflineRender({ midiSequence: midi, loopCount: 0, soundBankList: a.soundBankList() });
     return ctx.startRendering();
   }
   async _encodeMp3Bytes(buf, onProgress = null) {
@@ -1586,7 +1872,7 @@ export class ScorePlayer {
   }
   async exportMp3() {
     const btn = this.dlMp3; btn.disabled = true; this.prog.hidden = false; this.prog.value = 0;
-    this.setStatus("info", "Rendering the MP3 in your browser…");
+    this._exportStatus("info", "Rendering MP3…");
     try {
       const buf = await this.renderAudio();
       const bytes = await this._encodeMp3Bytes(buf, (f) => { this.prog.value = f; });
@@ -1594,8 +1880,8 @@ export class ScorePlayer {
       const blob = new Blob([bytes], { type: "audio/mpeg" });
       this._download(blob, this._fileName("mp3"));
       this.lastExport = { bytes: blob.size, seconds: buf.length / buf.sampleRate, rmsPeak: Math.max(...[...Array(20)].map((_, k) => { let s = 0; const o = Math.floor(buf.length * k / 20); for (let i = 0; i < 4096; i++) s += L[o + i] ** 2; return Math.sqrt(s / 4096); })) };
-      this.setStatus("ok", `MP3 ready (${(blob.size / 1e6).toFixed(1)} MB, ${Math.round(buf.length / buf.sampleRate)} s).`); this._toast(this.statusEl.textContent, 3000);
-    } catch (e) { console.error(e); this.setStatus("error", "MP3 export failed: " + e.message); }
+      this._exportStatus("ok", "MP3 saved");
+    } catch (e) { console.error(e); this._exportStatus("error", "MP3 export failed: " + e.message); }
     finally { btn.disabled = false; this.prog.hidden = true; }
   }
   async exportAllPartsZip() {
@@ -1606,7 +1892,7 @@ export class ScorePlayer {
       const entries = [];
       for (let i = 0; i < voices.length; i++) {
         const v = voices[i];
-        this.setStatus("info", `Rendering ${v.name} (${i + 1} of ${voices.length})…`);
+        this._exportStatus("info", `${v.name} ${i + 1}/${voices.length}…`);
         const buf = await this.renderAudio({ mixOverride: this._loudMixFor(v.name) });
         const mp3 = await this._encodeMp3Bytes(buf, (f) => { this.prog.value = (i + f) / voices.length; });
         const safe = v.name.replace(/[^A-Za-z0-9._+-]+/g, "_").slice(0, 64) || `part_${i + 1}`;
@@ -1618,8 +1904,8 @@ export class ScorePlayer {
       const zip = makeZip(entries);
       this._download(zip, "rehearsal-parts.zip");
       this.lastZip = { files: entries.map((e) => e.name), bytes: zip.size };
-      this.setStatus("ok", `All ${voices.length} parts packed (${(zip.size / 1e6).toFixed(1)} MB ZIP).`); this._toast(this.statusEl.textContent, 3000);
-    } catch (e) { console.error(e); this.setStatus("error", "ZIP export failed: " + e.message); }
+      this._exportStatus("ok", `${voices.length} parts saved`);
+    } catch (e) { console.error(e); this._exportStatus("error", "ZIP export failed: " + e.message); }
     finally { btn.disabled = false; this.dlMp3.disabled = false; this.prog.hidden = true; }
   }
   // the score (with the fixes) as a #score= fragment: null when it cannot be one (.mxl, an old browser, too large)
@@ -1637,17 +1923,17 @@ export class ScorePlayer {
   _linkFor(h) { return (this.lastShareUrl = location.origin + location.pathname + "#" + h); }
   async _shareUrl() {
     const xml = this.workXml(); if (!xml) return null;
-    if (typeof xml !== "string") { this._toast("Share links require uncompressed MusicXML. Download the score file instead.", 4000); return null; }
-    if (typeof CompressionStream === "undefined") { this._toast("Share links require a newer browser. Download MusicXML instead.", 3500); return null; }
+    if (typeof xml !== "string") { this._toast("Sharing requires uncompressed MusicXML."); return null; }
+    if (typeof CompressionStream === "undefined") { this._toast("This browser cannot share scores."); return null; }
     try {
       const h = await this._scoreHash();
-      if (!h) { this._toast("Score is too large for a URL. Share the MusicXML file instead.", 4000); return null; }
+      if (!h) { this._toast("Score too large to share."); return null; }
       return this._linkFor(h);
-    } catch (e) { this._toast("Could not build share link: " + e.message, 3500); return null; }
+    } catch (e) { this._toast("Could not build share link: " + e.message); return null; }
   }
   async copyShareLink(url) {
     url ||= await this._shareUrl(); if (!url) return;
-    try { await navigator.clipboard.writeText(url); this._toast("Link copied", 2500); }
+    try { await navigator.clipboard.writeText(url); this._toast("Link copied"); }
     catch (e) { window.prompt("Copy this practice link:", url); }   // no clipboard (a page inside a frame, as on a Space): copy it by hand
   }
   // the link is made before the tap when it can be, so the share sheet opens within the tap (Safari refuses it later)
@@ -1724,9 +2010,10 @@ export class ScorePlayer {
   // ---------- test / debug hook (read only)
   debug() {
     return { view: this.view || null, more: this.root.classList.contains("sp-more-open"), playing: this.playing, counting: this.counting, q: this.currentQ(), bar: this.barAt(this.currentQ()), bars: this.measures.length, scale: this.scale, transpose: this.transpose, soundMode: this.soundMode, metronome: this.metronome, micOn: this.pitchTracker.active, loop: { ...this.loop },
-      parts: this.parts.map((p) => ({ name: p.name, kind: p.kind, ch: p.ch, program: this._programOf(p), vol: p.vol, solo: p.solo, mute: p.mute, gain: this.gainOf(p), pan: p.pan, notes: p.notes.length })),
+      parts: this.parts.map((p) => ({ name: p.name, kind: p.kind, ch: p.ch, clef: p.clef || "", hasLyrics: !!p.hasLyrics, defaultProgram: p.defaultProgram, program: this._programOf(p), vol: p.vol, solo: p.solo, mute: p.mute, gain: this.gainOf(p), pan: p.pan, notes: p.notes.length })),
+      click: { ch: CLICK_CH, program: CLICK_PROGRAM, hi: CLICK_HI, lo: CLICK_LO, liveProgram: this.audio.synth?.midiChannels?.[CLICK_CH]?.patch?.program ?? null, liveDrum: Boolean(this.audio.synth?.midiChannels?.[CLICK_CH]?.patch?.isGMGSDrum) },
       rms: this.audio.rms(), time: this.audio.seq?.currentTime ?? null, assumed: this.assumed, qbpm: this.tempoMap?.[0]?.bpm, ctxState: this.audio.ctx?.state,
-      onNotes: this.lastOn.length, scrolls: this.scrolls || 0, engrave: this.engrave || null, doubtBoxes: this.wrap.querySelectorAll(".sp-doubtbox").length, omitMarks: +(this.root.dataset.omitted || 0), barH: this.barH || 0, sheet: this.sheet ? { bar: this.sheet.bar, sel: this.sheet.sel } : null, ops: this.ops.length, flagged: this._flagged().map((x) => x.bar), checked: [...this.checked], lastFix: this.lastFix || null, sources: { bars: this.sources.bars.length, matched: this.sources.bars.filter((b) => !b.unmatched).length }, lastExport: this.lastExport || null, lastDownload: this.lastDownload || null, lastCue: this.lastCue, lastPitch: this.lastPitch, lastShareUrl: this.lastShareUrl, lastZip: this.lastZip };
+      onNotes: this.lastOn.length, scrolls: this.scrolls || 0, engrave: this.engrave || null, doubtBoxes: this.wrap.querySelectorAll(".sp-doubtbox").length, barH: this.barH || 0, sheet: this.sheet ? { bar: this.sheet.bar, sel: this.sheet.sel } : null, ops: this.ops.length, flagged: this._flagged().map((x) => x.bar), checked: [...this.checked], lastFix: this.lastFix || null, sources: { bars: this.sources.bars.length, matched: this.sources.bars.filter((b) => !b.unmatched).length }, lastExport: this.lastExport || null, lastDownload: this.lastDownload || null, lastCue: this.lastCue, lastPitch: this.lastPitch, lastShareUrl: this.lastShareUrl, lastZip: this.lastZip };
   }
 }
 

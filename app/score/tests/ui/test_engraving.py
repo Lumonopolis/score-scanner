@@ -143,3 +143,28 @@ def test_without_the_nudge_the_fixtures_do_overlap(browser, server):
     r = page.evaluate(MEASURE_JS)
     ctx.close()
     assert r["pairs"], "expected overlaps without the nudge"
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_alto_hyphens_clear_both_syllables(browser, server, width):
+    phone = width == 390
+    page = browser.new_page(viewport={"width": width, "height": 844}, has_touch=phone, is_mobile=phone)
+    page.goto(f"{server}/static/score_player/demo.html")
+    page.wait_for_function("window.scorePlayer && scorePlayer.tk && scorePlayer.audio.synth")
+    fixture = next(f for f in FIXTURES if "all-my-heart" in f.name)
+    page.evaluate("x => scorePlayer.update(x)", gzip.decompress(fixture.read_bytes()).decode())
+    choose = page.tap if phone else page.click
+    choose(".sp-voice[data-part=Alto]")
+    if not phone:
+        choose(".sp-full")
+    page.wait_for_function("scorePlayer.view === 'part'")
+    for start, end in [("Sweet", "est"), ("sing", "ing"), ("ring", "ing")]:
+        syllable = page.locator(".sp-score g.syl").filter(has_text=start).first
+        following = syllable.locator("xpath=following::*[name()='g' and @class='syl'][1]")
+        assert following.text_content().strip() == end
+        dash = syllable.locator("rect")
+        assert dash.count() == 1, (width, start)
+        left, mark, right = (el.bounding_box() for el in (syllable.locator("text"), dash, following.locator("text")))
+        assert mark["width"] >= 2 and mark["height"] > 0
+        assert left["x"] + left["width"] < mark["x"] < right["x"] - mark["width"]
+    page.context.close()

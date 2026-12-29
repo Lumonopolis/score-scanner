@@ -1,7 +1,10 @@
+import gzip
+from pathlib import Path
+
 import pytest
 from lxml import etree
 
-from scorescan import confidence, musicxml as mx
+from scorescan import choir, confidence, lyrics, musicxml as mx
 from scorescan.omr import PageResult
 from test_tracks import build_xml
 
@@ -87,6 +90,40 @@ def test_confidence_reports_lyric_skip_reason():
     c = confidence.assess([page(1, 6)], None, [rep], root)
     assert any("words could not be matched" in m for m in c.messages)
     assert any("21 vs 17" in x for x in c.checks)  # the technical reason stays in the details
+
+
+@pytest.mark.parametrize("status", ["skipped", "ok"])
+def test_single_staff_instrumental_photo_has_no_missing_words_notice(status):
+    fixture = Path(__file__).parent / "data/gregology_photo/o2-stand-01.app.musicxml.gz"
+    root = root_of(gzip.decompress(fixture.read_bytes()))
+    report = lyrics.LyricReport(status=status, reason="layout analysis failed" if status == "skipped" else "")
+    c = confidence.assess([page(1, 23, parts=1)], lyric_reports=[{"page": 1, "report": report.as_dict()}],
+                          joined_root=root, lay=choir.decide(root))
+    assert c.level == "good"
+    assert not any("words" in m.lower() for m in c.as_dict()["messages"])
+
+
+@pytest.mark.parametrize("name, printed, vocal", [("Soprano", False, True), ("Part 1", True, True), ("Viola", False, False)])
+def test_single_staff_bar_mismatch_reports_words_only_for_vocals(name, printed, vocal):
+    root = root_of(build_xml([(name, "C", 5)], piano=False))
+    lay = choir.decide(root, choir.Evidence(lyrics_under={0: printed}))
+    report = lyrics.LyricReport(status="skipped", reason="measure count mismatch", image_measures=5, xml_measures=4)
+    c = confidence.assess([page(1, 4, parts=1)], lyric_reports=[{"page": 1, "report": report.as_dict()}],
+                          joined_root=root, lay=lay)
+    assert c.level == "caution"
+    assert any("words could not be matched" in m for m in c.messages) == vocal
+    if not vocal:
+        assert any("different numbers of bars" in m for m in c.messages)
+
+
+def test_single_staff_skip_is_reported_when_another_page_has_hidden_lyrics():
+    root = root_of(build_xml([("Part 1", "C", 5)], piano=False))
+    reports = [{"page": 1, "report": lyrics.LyricReport(status="skipped", reason="layout analysis failed").as_dict()},
+               {"page": 2, "report": lyrics.LyricReport(lines_read=1, lines_hidden=1).as_dict()}]
+    c = confidence.assess([page(1, 2, parts=1), page(2, 2, parts=1)], lyric_reports=reports,
+                          joined_root=root, lay=choir.decide(root))
+    assert any("Page 1: the words could not be matched" in m for m in c.messages)
+    assert any("left out on purpose" in m for m in c.messages)
 
 
 def test_confidence_note_has_no_jargon():

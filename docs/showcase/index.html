@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score Scanner · Practice your choir part</title>
+<meta name="description" content="Follow the alto from a printed choir score through a four-bar practice loop in 38 seconds.">
+<meta property="og:image" content="https://lumonopolis.github.io/score-scanner/showcase/poster.png">
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#211910;color:#f4eede;font:1.1rem Georgia,serif;min-height:100svh;display:grid;place-items:center}
+main {width:min(100%, 1440px, 155svh)}
+header {display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:0 1rem}
+h1 {font-size:clamp(1.25rem,4vw,2rem);font-weight:normal}
+a {display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:.2em}
+video {display:block;width:100%;height:auto;background:#100e0a}
+footer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;color:#e3d4bb;padding:.6rem 1rem;font-size:1rem}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Score Scanner</h1><a href="https://huggingface.co/spaces/Lumonopolis/score-scanner">Try Score Scanner</a></header>
+<video controls playsinline preload="metadata" width="1920" height="1080" poster="poster.png" src="score-scanner.mp4" aria-label="Hear all four voices, bring up the alto and repeat bars 9 to 12 at 70% speed."><a href="score-scanner.mp4">Download the rehearsal</a></video>
+<footer><a href="https://archive.org/details/bookc00bach">The Bach Chorale Book (1922), p. 15</a><a href="https://github.com/Lumonopolis/score-scanner">GitHub</a></footer>
+</main>
+</body>
+</html>

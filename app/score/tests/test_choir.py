@@ -371,3 +371,13 @@ def test_barlines_each_on_unjoined_staves_and_rejects_a_stem():
     sys_ = layout.group_systems(page.staves, 2)[0]
     bars = layout.barlines_each(page.binary, sys_, sys_)
     assert len(bars) - 1 == 3 and all(abs(a - b) < 6 for a, b in zip(bars, BARS))
+
+
+def test_courtesy_signature_on_a_system_missing_a_voice_staff():
+    import numpy as np
+    binary = np.zeros((120, 200), dtype=np.uint8)
+    system = [layout.Staff([10, 20, 30, 40, 50], 0, 199)]
+    bars = [[0, 125, 199]]
+    assert layout.merge_courtesy_ends(binary, [system], bars, [0, 1]) == [[0, 199]]
+    binary[10:51, 197] = 255
+    assert layout.merge_courtesy_ends(binary, [system], bars, [0, 1]) == bars

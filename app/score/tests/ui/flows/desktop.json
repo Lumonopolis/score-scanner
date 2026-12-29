@@ -20,9 +20,22 @@
    "do": "expect_no_horizontal_scroll"
   },
   {
+   "do": "click",
+   "selector": ".ss-privacy summary"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#privacy",
+   "visible": true
+  },
+  {
    "do": "expect_text",
    "selector": "#privacy",
    "contains": "within 35 minutes"
+  },
+  {
+   "do": "click",
+   "selector": ".ss-privacy summary"
   },
   {
    "do": "expect_visible",
@@ -155,7 +168,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-tempo-pct",
-   "contains": "1.2×"
+   "contains": "120%"
   },
   {
    "do": "tap",
@@ -171,7 +184,7 @@
   },
   {
    "do": "eval",
-   "js": "scorePlayer.debug().scrolls > 0 || document.scrollingElement.scrollHeight <= innerHeight + 1 || document.body.scrollHeight <= innerHeight + 1",
+   "js": "scorePlayer.debug().scrolls > 0",
    "wait": true,
    "timeout_ms": 60000
   },
@@ -214,10 +227,6 @@
   {
    "do": "tap",
    "selector": ".sp-hear [data-preset=equal]"
-  },
-  {
-   "do": "tap",
-   "selector": ".sp-morebtn"
   },
   {
    "do": "tap",
@@ -294,7 +303,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-toast",
-   "contains": "Pause"
+   "contains": "Pause, then tap"
   },
   {
    "do": "tap",
@@ -310,10 +319,6 @@
    "selector": ".sp-doubtbox"
   },
   {
-   "do": "tap",
-   "selector": ".sp-why"
-  },
-  {
    "do": "expect_visible",
    "selector": ".sp-note",
    "visible": true
@@ -321,12 +326,12 @@
   {
    "do": "expect_text",
    "selector": ".sp-note-text",
-   "contains": "A note in this bar may be misread"
+   "contains": "Word without a note"
   },
   {
-   "do": "expect_text",
-   "selector": ".sp-note-text",
-   "contains": "Compare it with your copy"
+   "do": "eval",
+   "js": "document.querySelector('.sp-note-text').getAttribute('aria-label').includes('Compare it with your copy')",
+   "equals": true
   },
   {
    "do": "screenshot",
@@ -334,7 +339,7 @@
   },
   {
    "do": "eval",
-   "js": "+scorePlayer.root.dataset.omitted >= 1",
+   "js": "document.querySelector('.sp-score').getAttribute('aria-label').includes('Lyrics omitted in bars') && !document.querySelector('.sp-omit')",
    "equals": true
   },
   {
@@ -364,6 +369,11 @@
    "selector": ".sp-checks-body",
    "contains": "choir score with Soprano, Alto, Tenor, Bass",
    "timeout_ms": 60000
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-legend",
+   "contains": "Lyrics omitted in bars"
   },
   {
    "do": "screenshot",

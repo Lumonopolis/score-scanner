@@ -46,9 +46,22 @@
    "equals": true
   },
   {
-   "do": "eval",
-   "js": "+scorePlayer.root.dataset.toCheck >= 1",
-   "equals": true
+   "do": "click",
+   "selector": ".sp-checks > summary"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-legend",
+   "visible": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-legend",
+   "contains": "to check in Soprano"
+  },
+  {
+   "do": "click",
+   "selector": ".sp-checks > summary"
   },
   {
    "do": "screenshot",
@@ -75,13 +88,9 @@
    "contains": "Bar 3"
   },
   {
-   "do": "tap",
-   "selector": ".sp-why"
-  },
-  {
-   "do": "expect_text",
-   "selector": ".sp-note-text",
-   "contains": "Compare it with your copy"
+   "do": "eval",
+   "js": "document.querySelector('.sp-note-text').getAttribute('aria-label').includes('Compare it with your copy')",
+   "equals": true
   },
   {
    "do": "expect_min_size",
@@ -121,10 +130,9 @@
    "wait": true
   },
   {
-   "do": "expect_attr",
+   "do": "expect_text",
    "selector": ".sp-fill",
-   "attr": "data-ok",
-   "equals": "false"
+   "contains": "Short by 1.25"
   },
   {
    "do": "screenshot",
@@ -140,10 +148,9 @@
    "wait": true
   },
   {
-   "do": "expect_attr",
+   "do": "expect_text",
    "selector": ".sp-fill",
-   "attr": "data-ok",
-   "equals": "true"
+   "contains": "Rest added"
   },
   {
    "do": "screenshot",
@@ -159,10 +166,9 @@
    "wait": true
   },
   {
-   "do": "expect_attr",
+   "do": "expect_text",
    "selector": ".sp-fill",
-   "attr": "data-ok",
-   "equals": "false"
+   "contains": "Short by 1.25"
   },
   {
    "do": "screenshot",
@@ -183,9 +189,22 @@
    "wait": true
   },
   {
-   "do": "eval",
-   "js": "scorePlayer.root.dataset.toCheck === '0'",
-   "equals": true
+   "do": "click",
+   "selector": ".sp-checks > summary"
+  },
+  {
+   "do": "expect_visible",
+   "selector": ".sp-legend",
+   "visible": true
+  },
+  {
+   "do": "expect_text",
+   "selector": ".sp-legend",
+   "contains": "No bars left to check"
+  },
+  {
+   "do": "click",
+   "selector": ".sp-checks > summary"
   },
   {
    "do": "expect_visible",
@@ -195,10 +214,6 @@
   {
    "do": "screenshot",
    "name": "07-checked"
-  },
-  {
-   "do": "tap",
-   "selector": ".sp-morebtn"
   },
   {
    "do": "tap_center",

@@ -76,6 +76,7 @@ class LyricReport:
     syllables_doubtful: int = 0  # attached syllables of shown lines that the gate doubts (``Syllable.doubt``)
     doubtful: list = field(default_factory=list)  # [{"system", "verse", "text", "p"}] the doubted syllables of shown lines
     hidden_reasons: list = field(default_factory=list)  # [{"system", "part", "verse", "reason", "first_measure", "n_measures"}] (measure indexes 0-based, within the page)
+    incomplete_systems: list = field(default_factory=list)  # [{"system", "staves_found", "staves_expected", "first_measure", "n_measures"}]
     languages: list = field(default_factory=list)  # language packs used for reading
     reader: str = ""  # "trained" (lyricreader, ONNX) or "tesseract" (fallback)
     reader_note: str = ""  # why the fallback is in use (the trained model failed to load); empty otherwise
@@ -239,7 +240,10 @@ def page_verses(reader: "PageReader", max_verses: int = 4) -> dict[str, list]:
     one list entry per system ({"system", "syllables": [[text, hyphen_after], ...]}). This is the text the reader
     would attach; the lyric benchmark scores it against the printed words."""
     out: dict[str, list] = {}
+    incomplete = getattr(reader, "incomplete_systems", set())
     for si, sysm in enumerate(reader.systems):
+        if si in incomplete:
+            continue
         for slot in range(len(sysm)):
             for k, ln in enumerate(reader.lines(si, slot)[:max_verses], start=1):
                 if not ln:
@@ -1329,11 +1333,18 @@ class PageReader:
 
     def __init__(self, page_gray: np.ndarray, staves_total: int, langs: str = DEFAULT_LANGS):
         self.langs = langs
+        self.staves_total = staves_total
         self.page = layout.analyze(page_gray)  # LayoutError propagates
-        self.systems = layout.group_systems(self.page.staves, staves_total)
+        self.systems, self.incomplete_systems = layout.group_page_systems(self.page, staves_total)
         self._lines: dict[tuple, list] = {}
         self._bars: dict[tuple, list] = {}
         self.extend = True  # False: no second-stage readings for hidden lines (see LineRead.decide)
+
+    def first_complete_system(self) -> list[layout.Staff]:
+        for si, sys_ in enumerate(self.systems):
+            if si not in self.incomplete_systems:
+                return sys_
+        return self.systems[0]
 
     def below_limit(self, si: int, slot: int) -> int:
         sys_ = self.systems[si]
@@ -1373,11 +1384,12 @@ class PageReader:
     def bars(self, si: int, joined: bool, voice_slots: list[int]) -> list[float]:
         key = (si, joined, tuple(voice_slots))
         if key not in self._bars:
+            sys_ = self.systems[si]
             if joined:
-                self._bars[key] = layout.barlines(self.page.binary, self.systems[si])
+                self._bars[key] = layout.barlines(self.page.binary, sys_)
             else:
-                self._bars[key] = layout.barlines_each(self.page.binary, self.systems[si],
-                                                       [self.systems[si][k] for k in voice_slots])
+                staves = [sys_[k] for k in voice_slots if k < len(sys_)] or list(sys_)
+                self._bars[key] = layout.barlines_each(self.page.binary, sys_, staves)
         return self._bars[key]
 
     @property
@@ -1389,7 +1401,8 @@ class PageReader:
         """Is a printed text line under this staff (evidence for the choir layout)?  Deliberately not the show/hide
         decision: a line the gate hides (a hyphenation it doubts) is still a printed lyric line, and deciding here
         would also run the gate's slow second-stage readings on the critical path."""
-        return any(len(h.syl) >= 2 for si in range(min(max_systems, len(self.systems)))
+        complete = [si for si in range(len(self.systems)) if si not in self.incomplete_systems and slot < len(self.systems[si])]
+        return any(len(h.syl) >= 2 for si in complete[:max_systems]
                    for c in self.candidates(si, slot) for h in c.hyps[:1])
 
 
@@ -1417,32 +1430,60 @@ def attach_lyrics(root: etree._Element, page_gray: np.ndarray, langs: str = DEFA
         rep.status, rep.reason = "skipped", f"layout analysis failed: {e}"
         return rep
     systems = reader.systems
+    incomplete = getattr(reader, "incomplete_systems", set())
     voice_slots = sorted({plan.slots[i][0] for i in voice_pi})
-    try:
-        bars = [reader.bars(si, plan.joined_bars, voice_slots) for si in range(len(systems))]
-    except layout.LayoutError as e:
-        rep.status, rep.reason = "skipped", f"layout analysis failed: {e}"
-        return rep
+    bars: list[list[float] | None] = []
+    for si in range(len(systems)):
+        try:
+            bars.append(reader.bars(si, plan.joined_bars, voice_slots))
+        except layout.LayoutError as e:
+            if si in incomplete:
+                bars.append(None)
+                continue
+            rep.status, rep.reason = "skipped", f"layout analysis failed: {e}"
+            return rep
     rep.systems = len(systems)
     rep.reader, rep.reader_note = reader_status()
     rep.languages = ["trained"] if rep.reader == "trained" else list(available_langs())
-    deficit = len(parts[0].findall("measure")) - sum(len(b) - 1 for b in bars)
-    if 0 < deficit <= 4 and not plan.joined_bars:
-        bars = layout.add_missing_barlines(reader.page.binary, systems, bars, voice_slots, deficit)
-    elif 0 < -deficit <= 4:   # a courtesy key or time signature after a system's last barline
-        bars = layout.merge_courtesy_ends(reader.page.binary, systems, bars, voice_slots)
-    counts = [len(b) - 1 for b in bars]
-    rep.image_measures = sum(counts)
     rep.xml_measures = len(parts[0].findall("measure"))
-    if rep.image_measures != rep.xml_measures:
+    if all(b is not None for b in bars):
+        deficit = rep.xml_measures - sum(len(b) - 1 for b in bars)
+        if 0 < deficit <= 4 and not plan.joined_bars:
+            bars = layout.add_missing_barlines(reader.page.binary, systems, bars, voice_slots, deficit)
+        elif 0 < -deficit <= 4:
+            bars = layout.merge_courtesy_ends(reader.page.binary, systems, bars, voice_slots)
+    counts: list[int] | None = None
+    if all(b is not None for b in bars) and sum(len(b) - 1 for b in bars) == rep.xml_measures:
+        counts = [len(b) - 1 for b in bars]
+    elif len(incomplete) == 1 and all(bars[si] is not None for si in range(len(systems)) if si not in incomplete):
+        inc_i = next(iter(incomplete))
+        comp_counts = [len(bars[si]) - 1 for si in range(len(systems)) if si != inc_i]
+        rem = rep.xml_measures - sum(comp_counts)
+        if comp_counts and 1 <= rem <= max(comp_counts) + 2:
+            counts = [rem if si == inc_i else len(bars[si]) - 1 for si in range(len(systems))]
+            bars[inc_i] = None
+    if counts is None:
+        raw_counts = [len(b) - 1 if b is not None else 0 for b in bars]
+        rep.image_measures = sum(raw_counts)
         rep.status = "skipped"
         rep.reason = (f"measure count mismatch: {rep.image_measures} measures in the image layout "
-                      f"({counts} per system) vs {rep.xml_measures} in the recognised score")
+                      f"({raw_counts} per system) vs {rep.xml_measures} in the recognised score")
         return rep
+    rep.image_measures = sum(counts)
     first_measure = 0
-    for si, b in enumerate(bars):
+    for si, n in enumerate(counts):
+        if si in incomplete:
+            rep.incomplete_systems.append({
+                "system": si,
+                "staves_found": len(systems[si]),
+                "staves_expected": staves_total,
+                "first_measure": first_measure,
+                "n_measures": n,
+            })
+            first_measure += n
+            continue
+        b = bars[si]
         system = systems[si]
-        n = len(b) - 1
         got: dict[int, list[Syllable]] = {}
         for slot in voice_slots:
             if plan.skip_below_when_above_has_lyrics and any(got.get(s) for s in got if s < slot):

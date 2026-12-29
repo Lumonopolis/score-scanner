@@ -66,11 +66,11 @@ def match(reader, plan, n_measures: int) -> tuple[list | None, str, str]:
     """(bars per system, method, reason).  ``bars`` is None when no reading gives ``n_measures`` bars."""
     systems, page = reader.systems, reader.page
     voice_pi = [i for i, v in enumerate(plan.voice) if v]
-    vslots = sorted({plan.slots[i][0] for i in voice_pi}) or list(range(len(systems[0])))
-    allslots = list(range(len(systems[0])))
+    vslots = sorted({plan.slots[i][0] for i in voice_pi}) or list(range(max(len(s) for s in systems)))
+    allslots = list(range(max(len(s) for s in systems)))
 
     def each(slots, heads=True):
-        return [layout.barlines_each(page.binary, s, [s[k] for k in slots], notehead_test=heads) for s in systems]
+        return [layout.barlines_each(page.binary, s, [s[k] for k in slots if k < len(s)] or list(s), notehead_test=heads) for s in systems]
 
     tried = []
 

@@ -4,15 +4,9 @@ Photograph a choir score and practice your part in the browser. Free, no account
 
 **Try it:** [huggingface.co/spaces/Lumonopolis/score-scanner](https://huggingface.co/spaces/Lumonopolis/score-scanner)
 
-<p align="center">
-  <img src="app/score/docs/img/mobile-player.png" alt="Phone: the alto part with its words, and the playback bar" width="260" />
-  &nbsp;&nbsp;
-  <img src="app/score/docs/img/mobile-bar-fix.png" alt="A tinted bar: your page above what was read, and the note editor" width="260" />
-</p>
+[![Select Alto and loop four bars at 70% speed](app/score/docs/img/rehearsal.webp)](https://lumonopolis.github.io/score-scanner/showcase/)
 
-<p align="center">
-  <img src="app/score/docs/img/desktop-practice.png" alt="Desktop: the full score with the alto in front, and the practice controls" width="760" />
-</p>
+[Watch the 38-second rehearsal with sound](https://lumonopolis.github.io/score-scanner/showcase/)
 
 ## What it does
 
@@ -29,9 +23,9 @@ Handwritten scores are not supported. To run it yourself, see [RUN.md](app/score
 | Test set | Result |
 |---|---|
 | 531 choral PDF pages (CPDL) | 94.3% of notes right |
-| 81 iPhone photos (Gregology; also the second engine's test set) | 99.7% of notes right |
+| 81 real iPhone 16 photos of string-quartet parts (Gregology, also the second engine's test set) | 99.67% of notes right |
 | 31 pages of the Sheetly OMR benchmark: clean / as phone photos | 95.8% / 94.5% note F1 |
-| 813 printed lyric lines (Mutopia) | 86% shown, with 98.3% of their syllables right |
+| 813 printed lyric lines (Mutopia) | 86.2% shown, with 98.32% of their syllables right |
 
 Methods and full tables: [BENCHMARKS.md](app/score/BENCHMARKS.md).
 

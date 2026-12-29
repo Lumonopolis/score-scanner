@@ -67,7 +67,7 @@ Lines below `p_line < 0.71` are hidden. Individual low-confidence syllables (1.9
 - Inline ambitus range notes printed inside the main staff and mixed lute-tablature pages can produce extra notes on page 1. Detached left-margin mensural incipit stubs are masked before OMR.
 - Closed-score two-voice-per-staff hymnals use `copista` alone (89.6% pooled, median 2 wrong notes per voice per page). Bars whose durations do not match the time signature are tinted for inline editing.
 - Handwritten scores are unsupported.
-- Playback synthesizes notes and rhythms from a Choir + Piano SF3 soundfont (`choir-piano.sf3`) via WebAudio (`spessasynth`). Sung vocal synthesis is not included.
+- Playback synthesizes notes and rhythms from SF3 soundfonts (`choir-piano.sf3` for choir/piano/woodblock clicks, plus lazy-loaded `instruments.sf3` for strings/winds/brass) via WebAudio (`spessasynth`). Sung vocal synthesis is not included.
 
 ## Reproducing
 

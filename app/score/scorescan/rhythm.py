@@ -133,14 +133,44 @@ def retime(m: etree._Element, changes: dict, drop_after: int | None = None) -> i
     return removed
 
 
+def _section_bounds(parts: list[etree._Element], n: int) -> list[tuple[int, int]]:
+    """Split ``[0, n)`` into sections at double/final or repeat barlines so each hymn/section on a page can pair
+    its own opening pickup with its closing complement bar."""
+    breaks: set[int] = set()
+    double = {"light-light", "light-heavy", "heavy-light", "heavy-heavy"}
+    for p in parts:
+        ms = p.findall("measure")
+        for k in range(n - 1):
+            for bl in ms[k].findall("barline"):
+                if bl.get("location", "right") == "right":
+                    if (bl.findtext("bar-style") or "") in double:
+                        breaks.add(k)
+                    rep_el = bl.find("repeat")
+                    if rep_el is not None and rep_el.get("direction") == "backward":
+                        breaks.add(k)
+            for bl in ms[k + 1].findall("barline"):
+                if bl.get("location") == "left":
+                    rep_el = bl.find("repeat")
+                    if rep_el is not None and rep_el.get("direction") == "forward":
+                        breaks.add(k)
+    bounds, start = [], 0
+    for k in sorted(breaks):
+        bounds.append((start, k))
+        start = k + 1
+    bounds.append((start, n - 1))
+    return bounds
+
+
 def fix_short_bars(root: etree._Element, first_page: bool = True) -> ShortBarReport:
     """Detect pickups and other short bars; drop padding rests; mark the bars ``implicit="yes"`` (in place).
 
-    A bar is trimmed only when all of this holds: the sounding notes of every voice end before the bar is full, at
-    least one voice stream ends there *without* a rest while another carries rests up to the full bar (the engine
-    wrote its own short stream), and the short bar has a complement: the neighbouring bar's sounding length plus this
-    one equals the bar (a pickup and the bar a fermata or double bar cut short), or it is the first bar of the first
-    page. Bars that are short without padding rests are marked implicit under the same complement rule.
+    A bar is trimmed only when all of this holds: the sounding notes of every voice end before the bar is full,
+    there is explicit evidence that the trailing rests are engine padding rather than printed rests (either at least
+    one voice stream ends there *without* a rest while another carries rests up to the full bar, or every trailing
+    rest is marked ``print-object="no"``, the engine's synthetic bar-fill rest), and the short bar has a complement:
+    the neighbouring bar's (or section/piece boundary bar's) sounding length plus this one equals the bar, or it is
+    the first bar of the first page. Bars that are short without padding rests are marked implicit under the same
+    complement rule.
     """
     rep = ShortBarReport()
     parts = root.findall("part")
@@ -149,7 +179,7 @@ def fix_short_bars(root: etree._Element, first_page: bool = True) -> ShortBarRep
     n = min(len(p.findall("measure")) for p in parts)
     rep.bars = n
     states = [dict() for _ in parts]
-    expected, extent, content, unpadded = [], [], [], []
+    expected, extent, content, can_trim = [], [], [], []
     for i in range(n):
         streams, exp = [], 0
         for p, st in zip(parts, states):
@@ -161,13 +191,24 @@ def fix_short_bars(root: etree._Element, first_page: bool = True) -> ShortBarRep
         ce = max([e for s in streams for _, e, k, _ in s.events if k == "note"] + [0])
         unp = any(s.end == ce and ce < ext and not any(k == "rest" and e > ce and o <= ce for o, e, k, _ in s.events)
                   and any(k == "note" for _, _, k, _ in s.events) for s in streams)
+        trailing_rests = [el for s in streams for _, e, k, el in s.events if k == "rest" and e > ce]
+        hidden_pad = bool(trailing_rests) and all(el.get("print-object") == "no" for el in trailing_rests)
         expected.append(exp)
         extent.append(ext)
         content.append(ce)
-        unpadded.append(unp)
+        can_trim.append((0 < ce < ext) and (unp or hidden_pad))
 
-    def length(i):  # sounding length if trimming is justified later, else extent
+    def length(i):  # sounding length if shorter than extent, else extent
         return content[i] if (0 < content[i] < extent[i]) else extent[i]
+
+    def can_complement(j):
+        return 0 <= j < n and expected[j] == exp and 0 < length(j) < exp and (content[j] == extent[j] or can_trim[j])
+
+    sec_partner: dict[int, list[int]] = {}
+    for s0, s1 in _section_bounds(parts, n):
+        if s0 < s1 and (s0 > 0 or first_page):
+            sec_partner.setdefault(s0, []).append(s1)
+            sec_partner.setdefault(s1, []).append(s0)
 
     for i in range(n):
         exp = expected[i]
@@ -181,16 +222,18 @@ def fix_short_bars(root: etree._Element, first_page: bool = True) -> ShortBarRep
             cands.append(n - 1)  # the last bar of a piece that starts with a pickup completes it
         if first_page and i == n - 1:
             cands.append(0)
-        nb = [j for j in cands if 0 <= j < n and j != i and expected[j] == exp and 0 < length(j) < exp
-              and length(j) + ln == exp]
+        for j in sec_partner.get(i, ()):
+            if j not in cands:
+                cands.append(j)
+        nb = [j for j in cands if j != i and can_complement(j) and length(j) + ln == exp]
         basis = "complement" if nb else ("first bar" if (i == 0 and first_page) else None)
         if basis is None:
             rep.unexplained.append(parts[0].findall("measure")[i].get("number", str(i + 1)))
             continue
         number = parts[0].findall("measure")[i].get("number", str(i + 1))
         if 0 < content[i] < extent[i]:
-            if not unpadded[i]:
-                rep.unexplained.append(number)  # the engine padded every voice: no evidence of a short bar
+            if not can_trim[i]:
+                rep.unexplained.append(number)
                 continue
             removed = 0
             for p in parts:

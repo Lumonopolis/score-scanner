@@ -95,12 +95,12 @@ def keep_minutes() -> int:
 
 def privacy_text(where: str | None = None) -> str:
     where = where or where_running()
-    gone = f"; deleted within {keep_minutes()} minutes."
+    gone = f"is not passed on, and the server deletes it within {keep_minutes()} minutes."
     if where == "space":
-        return "Files go only to this server" + gone
+        return "Your file goes to this server, " + gone
     if where == "server":
-        return "Files go only to the server this page comes from" + gone
-    return "Files stay on this computer" + gone
+        return "Your file goes to the server this page comes from, " + gone
+    return f"Read on this computer; nothing is sent elsewhere. Temporary files are deleted within {keep_minutes()} minutes."
 
 
 def sweep_results(now: float | None = None, age: float | None = None) -> list[str]:
@@ -241,8 +241,8 @@ def run_scan(file, backend, cross, use_lyrics, lang_label, layout_label, prev_di
                 res = ev.result
                 CROSS_JOBS[str(out)] = (res, scan_id)
                 note = {
-                    "good": "", "caution": "",
-                    "low": "Low confidence: check against your copy."}.get(res.confidence.level, "")
+                    "good": "Ready.", "caution": "Ready. Check tinted bars.",
+                    "low": "Low confidence. Check against your copy."}.get(res.confidence.level, "Ready.")
                 if rec.seconds.get("cpu_fallback_work"):
                     note += " GPU busy; ran on CPU."
                 checks = res.confidence.as_dict()
@@ -287,52 +287,50 @@ def camera_to_file(path, current=None):
 # Gradio carries the upload, the queue and the scan (its front end also passes the visitor's identity to ZeroGPU); what the visitor
 # sees is drawn here: a start screen (#landing) and the player (#player-host), switched by the classes ss-score / ss-has-score on
 # #ss-shell (not <body>: Gradio prefixes custom CSS with its container, so body-qualified rules lose).
-FONT = ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"]
-THEME = gr.themes.Base(primary_hue=gr.themes.colors.blue, neutral_hue=gr.themes.colors.slate, font=FONT,
-                       font_mono=["ui-monospace", "SFMono-Regular", "Menlo", "monospace"]).set(
-    body_background_fill="#ffffff", body_text_color="#16191d", body_text_color_subdued="#6a717c", color_accent="#1f4fd8",
-    color_accent_soft="#e7edfc", link_text_color="#1f4fd8", block_background_fill="#ffffff", block_border_width="1px",
-    block_border_color="#e3e5e9", block_radius="14px", block_shadow="none", block_label_background_fill="transparent",
-    block_label_text_color="#6a717c", block_label_border_width="0px", block_title_text_color="#16191d", input_radius="10px",
-    input_background_fill="#ffffff", input_border_color="#cdd1d8", input_border_width="1px", button_large_radius="12px", button_large_text_size="16px", button_large_text_weight="600", button_large_padding="0 20px",
-    button_primary_background_fill="#1f4fd8", button_primary_background_fill_hover="#1a43b8", button_primary_text_color="#ffffff",
-    button_primary_border_color="#1f4fd8", button_secondary_background_fill="#ffffff", button_secondary_background_fill_hover="#f3f4f6",
-    button_secondary_border_color="#cdd1d8", button_secondary_text_color="#16191d", button_primary_shadow="none", button_secondary_shadow="none",
-    accordion_text_color="#464d57", border_color_primary="#e3e5e9")
+FONT = ["EBG", "serif"]
+THEME = gr.themes.Base(primary_hue=gr.themes.colors.rose, neutral_hue=gr.themes.colors.stone, font=FONT, font_mono=FONT).set(
+    body_background_fill="#C99E68", body_text_color="#1e1b18", body_text_color_subdued="#4a4a4e",
+    color_accent="#2f4c93", color_accent_soft="#f49ab1", link_text_color="#2f4c93",
+    block_background_fill="transparent", block_border_width="0px", block_radius="0px", block_shadow="none",
+    block_label_background_fill="transparent", block_label_text_color="#1e1b18", block_label_border_width="0px",
+    input_radius="1px", input_background_fill="#f4eede", input_border_color="#9c9382", input_border_width="1px",
+    accordion_text_color="#1e1b18", border_color_primary="#9c9382", button_large_radius="1px")
 
 ICONS = {
     "mark": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h18M3 11h18M3 15h18"/><path d="M15 5v12.5" stroke-width="2.2"/><ellipse cx="12.4" cy="17.6" rx="3" ry="2.2" transform="rotate(-20 12.4 17.6)" fill="currentColor" stroke="none"/></svg>',
     "camera": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     "file": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>',
-    "share": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M6 11.5v8h12v-8"/></svg>',
-    "plus": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5H6.5v17h11V7.5z"/><path d="M13.5 3.5v4h4M12 11v6M9 14h6"/></svg>',
-    "back": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg>',
     "lock": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
 }
 
 HEADER_HTML = f"""<header class="ss-head"><button type="button" class="ss-brand" aria-label="Score Scanner, start screen">{ICONS['mark']}<span>Score Scanner</span></button>
-<span class="ss-head-actions"><button type="button" class="ss-hbtn ss-back" aria-label="Back to the score" title="Back to the score">{ICONS['back']}<span>Score</span></button><button type="button" class="ss-hbtn ss-ibtn ss-share" aria-label="Share a practice link" title="Share a practice link">{ICONS['share']}</button><button type="button" class="ss-hbtn ss-ibtn ss-new" aria-label="New scan" title="New scan">{ICONS['plus']}</button></span></header>"""
+<span class="ss-head-actions"><button type="button" class="ss-hbtn ss-back">Resume</button><button type="button" class="ss-hbtn ss-share">Share</button><button type="button" class="ss-hbtn ss-new"><span>New scan</span><span>Cancel</span></button></span></header>"""
 
 HEADER_JS = """
 const shell = () => document.getElementById('ss-shell');
 const toTop = () => (document.documentElement.classList.contains('ss-framed') ? document.body : window).scrollTo(0, 0);
-const home = () => { trigger('stop'); window.__sp?.leave(); shell()?.classList.remove('ss-score'); toTop(); };   // 'stop' cancels a running scan
+let stopped;
+const home = () => {
+  const player = window.__sp;
+  if (player?._scan && player._scan !== stopped) { stopped = player._scan; trigger('stop'); }
+  player?.leave(); shell()?.classList.remove('ss-score'); toTop();
+};
 element.querySelector('.ss-new').addEventListener('click', home);
 element.querySelector('.ss-brand').addEventListener('click', () => { if (shell()?.classList.contains('ss-score')) home(); else toTop(); });
 element.querySelector('.ss-share').addEventListener('click', () => window.__sp?.share());
 element.querySelector('.ss-back').addEventListener('click', () => { window.__sp?.resume(); toTop(); });
 """
 
-HERO_HTML = f"""<div class="ss-hero">
-<h1>Practice your part from a photo of the score</h1>
-<div class="ss-drop" role="group" aria-label="Your score: photos of each page, or a PDF (drop them here)">
-  <div class="ss-drop-actions">
-    <button type="button" class="ss-btn ss-btn-primary ss-cam">{ICONS['camera']}<span class="ss-when-empty">Take photo</span><span class="ss-when-files">Add photo</span></button>
-    <button type="button" class="ss-btn ss-pick">{ICONS['file']}<span class="ss-when-empty">Choose files</span><span class="ss-when-files">Add files</span></button>
-  </div>
-</div></div>"""
+HERO_HTML = """<div class="ss-hero"><h1>Practice your part</h1></div>"""
 
-HERO_JS = """
+POCKET_HTML = f"""<div class="ss-drop" role="group" aria-label="Your score">
+  <div class="ss-drop-actions">
+    <button type="button" class="ss-btn ss-btn-primary ss-cam">{ICONS['camera']}<span class="ss-when-empty">Take photo</span><span class="ss-when-files">+ Page</span></button>
+    <button type="button" class="ss-btn ss-pick" title="Add photos or a PDF">{ICONS['file']}<span class="ss-when-empty">Choose files</span><span class="ss-when-files">+ Files</span></button>
+  </div>
+</div>"""
+
+POCKET_JS = """
 const zone = element.querySelector('.ss-drop');
 const ok = /\\.(pdf|png|jpe?g|webp|tiff?)$/i;
 const fileInput = () => document.querySelector('#score-file input[type=file]');
@@ -351,101 +349,198 @@ zone.addEventListener('drop', (e) => {
 });
 """
 
-FOOT_HTML = f"""<div class="ss-foot"><p id="privacy" class="ss-privacy">{ICONS['lock']}<span>{{privacy}}</span></p>
-<button type="button" class="ss-link ss-open">Open MusicXML</button></div>"""
+FOOT_HTML = f"""<div class="ss-foot">
+<button type="button" class="ss-link ss-open">Open MusicXML</button>
+<details class="ss-privacy"><summary>{ICONS['lock']}{{location}}</summary><p id="privacy">{{privacy}}</p></details>
+</div>"""
 
 FOOT_JS = """element.querySelector('.ss-open').addEventListener('click', () => window.__sp?.pickFile());"""
 
 CSS = """
-.gradio-container { overflow-x: clip !important; overflow-y: visible !important; }   /* hidden would stop the desktop practice column sticking */
-/* Gradio adds a copy of every rule prefixed with its container (and keeps only the prefixed copy inside @media): selectors here
-   start at elements inside the app, never at body.  .prose (around every gr.HTML) colours all text: the fragments below inherit instead. */
-footer, .built-with, .show-api, .settings, #footer { display: none !important; }
-.gradio-container { max-width: none !important; padding: 0 !important; }
-#ss-shell .html-container { padding: 0 !important; }
-.ss-head *, .ss-hero *, .ss-foot *, .ss-label * { color: inherit; }
-.gradio-container > main, .gradio-container main.contain, .gradio-container .main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
-.gradio-container .wrap.main-wrap, .gradio-container > .main > .wrap { padding: 0 !important; }
-#ss-shell { gap: 0 !important; }
-.ss-vh, #camera-btn { position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap; padding: 0 !important; border: 0 !important; }
-/* header */
-#ss-header { padding: 0 !important; }
-.ss-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1240px; height: 56px; margin: 0 auto; padding: 0 16px; }
-.ss-brand { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; color: #16191d; font: 700 17px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; letter-spacing: -.01em; cursor: pointer; }
-.ss-brand svg { color: #1f4fd8; }
-.ss-hbtn { display: none; height: 40px; padding: 0 16px; border: 1px solid #cdd1d8; border-radius: 20px; background: #fff; color: #16191d; font: 600 14.5px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
-.ss-hbtn:hover { border-color: #464d57; background: #fff !important; color: #16191d; }
-.ss-hbtn svg { width: 20px; height: 20px; flex: none; }
-.ss-back { gap: 2px; padding: 0 14px 0 8px !important; }
-.ss-ibtn { width: 40px; padding: 0 !important; justify-content: center; }
-#ss-shell.ss-score .ss-new, #ss-shell.ss-score .ss-share, #ss-shell.ss-has-score:not(.ss-score) .ss-back { display: inline-flex; align-items: center; }
-.ss-head-actions { display: flex; gap: 8px; }
-#ss-shell:not(.ss-score) .ss-head { max-width: 600px; }
-/* start screen */
-#landing { max-width: 600px; margin: 0 auto !important; padding: 4px 16px 56px !important; gap: 14px !important; }
-#ss-shell.ss-score #landing { display: none !important; }
-.ss-hero h1 { text-wrap: balance; margin: 20px 0 18px; font: 700 clamp(26px, 6.4vw, 34px)/1.15 ui-sans-serif, system-ui, -apple-system, sans-serif; letter-spacing: -.02em; color: #16191d; }
-.ss-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; text-align: center; background: #fff; border: 1.5px dashed #c3c9d2; border-radius: 18px; cursor: pointer; transition: border-color .15s, background-color .15s; }
-.ss-drop:hover, .ss-drop.ss-over { border-color: #1f4fd8; background: #f7f9ff; }
-.ss-drop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.ss-btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 1px solid #cdd1d8; border-radius: 12px; background: #fff; color: #16191d; font: 600 16px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; cursor: pointer; }
-.ss-btn:hover { border-color: #464d57; background: #fff !important; color: #16191d; }
-.ss-btn-primary { background: #1f4fd8; border-color: #1f4fd8; color: #fff; }
-.ss-btn-primary:hover { background: #1a43b8 !important; border-color: #1a43b8; color: #fff; }
-.ss-btn svg { width: 20px; height: 20px; }
-.ss-cam { display: none !important; }
-@media (hover: none) and (pointer: coarse) {
-  .ss-cam { display: inline-flex !important; }
-  #landing:not(:has(#score-file .icon-mode)) .ss-drop { border: 0; padding: 0; background: transparent; }
-  .ss-drop-actions { width: 100%; flex-wrap: nowrap; }
-  .ss-drop-actions .ss-btn { flex: 1 1 0; justify-content: center; padding: 0 12px; }
-  .ss-drop { cursor: default; }
+footer, .built-with, .show-api, .settings, #footer { display:none !important }
+.gradio-container, .gradio-container > main, .gradio-container main.contain, .gradio-container .main {
+  max-width:none !important; padding:0 !important; margin:0 !important; overflow:visible !important
 }
-/* the pages chosen so far: Gradio's file list, shown once there is something in it */
-#score-file:not(:has(.icon-mode)) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; border: 0 !important; padding: 0 !important; }
-#landing:has(#score-file .icon-mode) .ss-drop { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 12px 14px; border-style: solid; border-color: #e3e5e9; text-align: left; cursor: default; }
-#landing:has(#score-file .icon-mode) .ss-drop-actions { margin: 0; gap: 8px; }
-#landing:has(#score-file .icon-mode) .ss-btn { height: 44px; padding: 0 14px; font-size: 15px; }
-#landing:has(#score-file .icon-mode) .ss-btn-primary { background: #fff !important; color: #16191d; border-color: #cdd1d8; }
-.ss-when-files, #landing:has(#score-file .icon-mode) .ss-when-empty { display: none; }
-#landing:has(#score-file .icon-mode) .ss-when-files { display: inline; }
-#go-btn { min-height: 52px; font-size: 17px !important; }
-#score-file td.download { display: none; }
-#score-file tr.file td { height: 44px; }
-#score-file .label-clear-button { min-width: 44px; min-height: 44px; font-size: 18px; }
-#landing:not(:has(#score-file .icon-mode)) #go-btn { display: none !important; }
-#landing:not(:has(#score-file .icon-mode)) .ss-hero { margin-bottom: 6px; }
-/* samples */
-#ss-samples { gap: 8px !important; }
-.ss-label { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: #6a717c; }
-.ss-sample { border: 1px solid #cdd1d8 !important; background: #fff !important; justify-content: space-between !important; min-height: 52px !important; padding: 0 18px !important; text-align: left !important; font-weight: 600 !important; border-radius: 12px !important; }
-.ss-sample:hover { border-color: #464d57 !important; }
-.ss-sample::after { content: "→"; color: #6a717c; font-weight: 500; margin-left: 12px; }
-/* options */
-#ss-options { border: 0 !important; background: transparent !important; padding: 0 !important; }
-#ss-options > button.label-wrap { padding: 10px 2px !important; font-size: 15px !important; font-weight: 600; color: #464d57 !important; }
-#ss-options > button.label-wrap .icon { display: none; }
-#ss-options > button.label-wrap::after { content: ""; width: 8px; height: 8px; margin-right: 6px; border: solid #6a717c; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
-#ss-options > button.label-wrap.open::after { transform: rotate(-135deg); }
-/* foot */
-.ss-foot { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 6px; }
-.ss-privacy { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.45; color: #6a717c; }
-.ss-privacy svg { flex: none; margin-top: 2px; }
-.ss-link { border: 0; background: none; padding: 6px 0; color: #1f4fd8; font: 600 14.5px/1.3 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
-.ss-link:hover { text-decoration: underline; background: none !important; }
-/* the player */
-#player-host { display: none; padding: 0 !important; border: 0 !important; background: transparent !important; overflow: visible !important; }
-#ss-shell.ss-score #player-host { display: block; }
-#player-host .sp { max-width: 1240px; margin: 0 auto; }
-@media (min-width: 720px) { #player-host .sp { padding: 0 16px; } }
-@media (max-width: 719.98px) {
-  .ss-head { height: 52px; padding: 0 12px; }
-  .ss-head-actions { gap: 6px; }
-  .ss-hbtn { padding: 0 13px; }
+.gradio-container .wrap.main-wrap, .gradio-container > .main > .wrap, #ss-shell .html-container { padding:0 !important }
+#ss-shell {
+  --ink:#1e1b18; --dim:rgba(30,27,24,.72); --rose:#f49ab1;
+  position:relative; gap:0 !important; min-height:100dvh; color:var(--ink);
+  background:#b88d58 url("$static/wood.jpg") center top / 1400px auto;
+  font:400 18px/1.3 EBG,serif; font-variant-numeric:lining-nums; -webkit-font-smoothing:antialiased
 }
-"""
+#ss-shell .ss-head *, #ss-shell .ss-hero *, #ss-shell .ss-drop *, #ss-shell .ss-foot *, #ss-shell .ss-reading * { color:inherit }
+#ss-shell .ss-head button, #ss-shell .ss-open, #ss-shell .ss-btn, #ss-samples button, #ss-options > button, #go-btn {
+  border:0; padding:0; margin:0; font:600 17px/1.1 EBG,serif; font-variant-caps:all-small-caps;
+  letter-spacing:.09em; color:var(--ink); min-height:44px; cursor:pointer; border-radius:1px
+}
+#ss-shell :is(.ss-head,.ss-hero,.ss-foot,#landing) button:focus-visible { outline:2px solid #2f4c93; outline-offset:2px }
+#ss-shell .ss-hbtn, #ss-shell .ss-btn, #ss-shell .ss-open, #go-btn {
+  position:relative; align-items:center; justify-content:center; gap:8px; padding:0 15px 0 25px;
+  background:rgba(252,252,250,.72); box-shadow:0 1px 0 #fff9 inset, 0 1px 2px #321e0a47;
+  transition:transform .12s, background .12s; white-space:nowrap
+}
+#ss-shell .ss-btn, #ss-shell .ss-open { display:inline-flex }
+#ss-shell :is(.ss-hbtn,.ss-btn,.ss-open,#go-btn):hover { background:#fffff5 }
+#ss-shell :is(.ss-btn,.ss-open,#go-btn):active { transform:translateX(-3px) }
+#ss-shell .ss-hbtn::before, #ss-shell .ss-btn::before, #ss-shell .ss-open::before, #go-btn::before {
+  content:""; position:absolute; inset:0 auto 0 0; width:11px; background:var(--rose)
+}
+#ss-header { padding:0 !important; width:auto !important; position:absolute; inset:32px 0 auto; z-index:3; pointer-events:none }
+.ss-head { display:flex; align-items:center; justify-content:space-between; max-width:714px; margin:auto; padding:0 16px }
+#ss-shell .ss-head button { pointer-events:auto }
+#ss-shell .ss-brand { display:flex; align-items:center; gap:9px; background:none; letter-spacing:.24em; font-size:16px }
+.ss-head-actions { display:flex; gap:10px; align-items:center }
+#ss-shell .ss-head .ss-hbtn { display:none; padding:9px 14px 0; min-height:36px }
+#ss-shell .ss-head .ss-hbtn::before { inset:0 0 auto; width:auto; height:9px }
+.ss-hbtn:active { transform:translateY(-3px) }
+#ss-shell.ss-score .ss-head :is(.ss-new,.ss-share), #ss-shell.ss-has-score:not(.ss-score) .ss-head .ss-back { display:inline-flex }
+#ss-shell.ss-score #ss-header { top:12px; right:422px }
+#ss-shell.ss-score .ss-head { justify-content:flex-end; max-width:none; padding:0 }
+#ss-shell.ss-score .ss-brand:not(:focus) { position:absolute; clip-path:inset(50%); width:1px; overflow:hidden }
+#ss-shell.ss-score .ss-brand:focus { position:absolute; top:0; left:16px; background:#f4eede }
+#landing, .ss-reading {
+  width:min(774px, calc(100% - 52px)); margin:24px auto !important; padding:78px 46px 26px !important;
+  background:#f4eede url("$static/paper.jpg"); box-shadow:0 1px 0 #fff8 inset, 0 2px 3px #3c230a40, 0 18px 40px #3c230a59
+}
+#landing { min-width:0 !important; flex-grow:0 !important; gap:12px !important }
+#ss-shell.ss-score #landing { display:none !important }
+#landing .ss-hero h1 { text-wrap:balance; margin:0 0 8px; font:500 clamp(37px,4.2vw,52px)/1.07 EBG,serif; letter-spacing:-.025em }
+.ss-drop, #ss-pocket:has(.icon-mode) {
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:34px 18px 36px 40px;
+  background:linear-gradient(116deg,#ffffff70 0%,#faffff24 18%,#ffffffa0 19%,#ffffff30 23%,#fbffff75 58%,#e9e8e330 70%,#ffffff87 96%);
+  border:1px solid #ffffffad; border-bottom:3px double #fff9;
+  box-shadow:inset 0 1px #fff, inset 0 -2px 6px #7671671f, 0 2px 4px #3a290e36;
+  text-align:center; cursor:pointer
+}
+.ss-drop::before, #ss-pocket:has(.icon-mode)::before {
+  content:""; position:absolute; inset:1px auto 1px 0; width:24px; border-right:3px double #fff9;
+  background:radial-gradient(circle at 50% 50%,#8b827752 4px,#ffffffe3 5px,transparent 6px) left top / 24px 42px round,#ffffff35
+}
+.ss-drop:hover, .ss-drop.ss-over { box-shadow:inset 0 2px var(--rose), 0 3px 7px #3a290e45 }
+.ss-drop-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px }
+.ss-btn svg { width:18px; height:18px; stroke-width:1.5 }
+.ss-cam { display:none !important }
+@media (hover:none) and (pointer:coarse) {
+  .ss-cam { display:inline-flex !important } .ss-drop { cursor:default }
+}
+#camera-btn { display:none !important }
+#ss-pocket { position:relative; gap:12px !important }
+#ss-pocket:not(:has(.icon-mode)) #ss-sleeve { z-index:1; pointer-events:none }
+#ss-sleeve .ss-drop-actions { pointer-events:auto }
+#score-file:not(:has(.icon-mode)) { position:absolute; inset:0; height:100%; padding:0; border:0; background:none }
+#score-file:not(:has(.icon-mode)) .upload-container { width:100%; min-height:0; background:none; border:0; padding:0 }
+#score-file label, #score-file [data-testid=upload-text] { display:none }
+#ss-pocket:has(.upload-container:focus-visible) .ss-drop { outline:2px solid #2f4c93; outline-offset:2px }
+#ss-pocket:has(.upload-container:hover) .ss-drop { box-shadow:inset 0 2px var(--rose), 0 3px 7px #3a290e45 }
+#ss-pocket:has(.icon-mode) { cursor:default; padding:16px 10px 12px 34px; align-items:stretch }
+#ss-pocket:has(.icon-mode) #ss-sleeve { order:1 }
+#landing #ss-pocket:has(.icon-mode) .ss-drop { background:none; border:none; box-shadow:none; padding:0; cursor:default }
+#ss-pocket:has(.icon-mode) .ss-drop::before { display:none }
+#landing:has(#score-file .icon-mode) .ss-drop-actions { margin:0; gap:8px }
+.ss-when-files, #landing:has(#score-file .icon-mode) .ss-when-empty { display:none }
+#landing:has(#score-file .icon-mode) .ss-when-files { display:inline }
+#score-file { background:transparent; border:0 }
+#score-file .icon-button:has(.icon-mode), #score-file td.filename, #landing:not(:has(#score-file .icon-mode)) #go-btn { display:none !important }
+#score-file .icon-button, #score-file .label-clear-button { min-width:44px; min-height:44px }
+#score-file:has(.icon-mode) { padding:0; box-shadow:none }
+#score-file .file-preview-holder { padding:0 44px 0 0; overflow:visible }
+#score-file table.file-preview { background:none; border:0; box-shadow:none; width:100% }
+#score-file table.file-preview tbody { display:flex; flex-wrap:wrap; gap:10px; justify-content:center }
+#score-file tr.file { position:relative; display:block; width:93px; flex:none; background:none; border:0; margin:7px }
+#score-file tr.file td { display:block; width:auto; height:auto; border:0; padding:0; background:none }
+#score-file .download-link { display:grid; grid-template-rows:100%; grid-template-columns:100%; font-size:0; line-height:0; place-items:center; width:93px; height:120px; padding:4px; background:#fffef8; box-shadow:0 2px 4px #3a290e40; color:var(--ink) }
+#score-file .download-link svg { display:none }
+#score-file .download-link img { grid-area:1/1; width:100%; height:100%; object-fit:contain; min-width:0; min-height:0 }
+#score-file .download-link:not(:has(img))::after { content:attr(data-format); grid-area:1/1; font:550 17px EBG,serif }
+#score-file .label-clear-button { position:absolute; left:auto; right:-12px; top:-12px; width:44px; height:44px; padding:0; color:var(--ink); font-size:19px; background:radial-gradient(circle,#fffef8 42%,transparent 45%) }
+#score-file:has(tr.file + tr.file) .icon-button[aria-label=Clear] svg { display:none }
+#score-file:has(tr.file + tr.file) .icon-button[aria-label=Clear]::after { content:"Clear all"; font:italic 14px/1 EBG,serif; color:var(--ink) }
+#score-file:not(:has(tr.file + tr.file)) .file-preview-holder { padding-right:0 }
+#score-file:has(tr.file + tr.file) .icon-button[aria-label=Clear] { top:0; right:0 }
+#score-file .icon-button-wrapper { background:none; border:none; right:0 }
+#ss-shell #go-btn { align-self:center; width:auto; font-size:20px; padding:0 24px 0 34px }
+#ss-samples { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); min-width:0 !important; gap:10px !important }
+#ss-samples::before { grid-column:1 / -1 }
+#ss-samples::before, #ss-shell .ss-foot::before {
+  content:""; display:block; width:100%; margin-top:6px; height:9px;
+  background:repeating-linear-gradient(180deg,#1e1b1847 0 1px,transparent 1px 2px)
+}
+#ss-samples button.ss-sample {
+  display:flex; align-items:center; justify-content:flex-start; gap:16px; padding:5px; text-align:left;
+  font:500 20px/1.2 EBG,serif; letter-spacing:0; background:none; box-shadow:none; white-space:normal; min-width:0
+}
+#ss-samples button.ss-sample::before {
+  content:""; width:100px; height:130px; flex:none; background:var(--preview) center / cover;
+  border:4px solid #fffef9; box-shadow:0 2px 3px #3c230a4d; transform:rotate(-2deg); transition:transform .15s
+}
+#ss-samples button.ss-sample:last-child::before { transform:rotate(2deg) }
+#ss-samples button.ss-sample:hover::before { transform:rotate(0deg) translateY(-3px) }
+#ss-options { border:0 !important; background:transparent !important; padding:0 !important }
+#ss-options > button.label-wrap { display:flex; align-items:center; padding:0 4px; min-height:44px; font-size:16px; color:var(--dim) }
+#ss-options > button.label-wrap .icon { display:none }
+#ss-options > button.label-wrap::after { content:""; width:8px; height:8px; margin-right:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
+#ss-options > button.label-wrap.open::after { transform:rotate(-135deg) }
+#ss-options label, #ss-options .wrap-inner { min-height:44px }
+#ss-options .form, #ss-options .block, #ss-options .gap { background:none !important; box-shadow:none }
+#ss-options label span { color:var(--ink) }
+#ss-options input[type=checkbox] { border-color:var(--ink); background-color:transparent; border-radius:0 }
+#ss-options input[type=checkbox]:checked { background-color:var(--rose); background-image:none; box-shadow:inset 0 0 0 3px #f4eede }
+#ss-shell .ss-foot { display:flex; align-items:flex-start; flex-wrap:wrap; justify-content:space-between; gap:6px }
+#ss-shell .ss-foot::before { flex-basis:100%; margin:0 0 8px }
+#ss-shell .ss-privacy { font:italic 16px/1.3 EBG,serif; color:var(--dim) }
+#ss-shell .ss-privacy summary { cursor:pointer; display:flex; align-items:center; gap:7px; min-height:44px }
+#ss-shell .ss-privacy summary::after { content:""; width:6px; height:6px; margin:0 4px 4px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
+#ss-shell .ss-privacy[open] summary::after { transform:rotate(-135deg); margin-top:6px }
+#ss-shell .ss-privacy p { margin:0; font:inherit; max-width:43ch }
+#ss-shell .ss-open { padding:0; max-width:100%; white-space:normal }
+#ss-shell .ss-open::after { content:""; width:6px }
+#ss-shell .ss-open::before { position:static; flex:none; height:44px; margin-right:4px }
+#player-host { display:none; padding:0 !important; border:0 !important; background:transparent !important; overflow:visible !important }
+#ss-shell.ss-score #player-host { display:block }
+.ss-reading { display:none; padding-top:40px !important }
+#player-host:has(.sp-busy.sp-reading) .ss-reading { display:block }
+#ss-shell.ss-score:has(.sp-busy.sp-reading) #ss-header { right:max(16px, calc(50% - 369px)) }
+#player-host .sp-busy.sp-reading { display:none !important }
+.ss-reading .ss-drop:has(img[hidden]) { display:none }
+.ss-new span + span, #ss-shell.ss-score:has(.sp-busy.sp-reading) .ss-head :is(.ss-share,.ss-new span:first-child) { display:none !important }
+#ss-shell.ss-score:has(.sp-busy.sp-reading) .ss-new span + span { display:inline !important }
+.ss-reading::after { content:""; display:block; width:100%; height:3px; margin-top:15px; background:linear-gradient(90deg,#2f4c93,#2f4c93) left / 33% 100% no-repeat,#2f4c931c; animation:ss-read 2.6s ease-in-out infinite alternate }
+@keyframes ss-read { to { background-position:100% 0 } }
+.ss-reading .ss-drop { cursor:default; min-height:min(45dvh,380px); justify-content:center; padding:18px 20px 18px 45px }
+.ss-reading img { width:auto; max-width:100%; max-height:min(68dvh,700px); object-fit:contain; filter:drop-shadow(0 2px 4px #3925054a) }
+#ss-shell .ss-reading p { text-align:center; margin:16px 0 0; font:italic 21px/1.3 EBG,serif }
+@media(max-width:1099.98px) {
+  #ss-shell.ss-score #ss-header { top:4px; right:16px }
+  .ss-head-actions { gap:7px }
+  #ss-shell .ss-head .ss-hbtn { min-height:46px; padding:9px 10px 0; font-size:15px }
+}
+@media(max-width:620px) {
+  #ss-header { top:14px }
+  .ss-head { padding:0 22px }
+  #ss-shell .ss-brand { font-size:14px; gap:6px; letter-spacing:.18em }
+  #landing, .ss-reading { width:calc(100% - 16px); margin:12px auto !important; padding:63px 16px 18px !important }
+  #landing, .ss-reading { min-height:calc(100dvh - 24px); box-sizing:border-box }
+  #landing { justify-content:space-evenly }
+  #landing, #ss-pocket { gap:10px !important }
+  #player-host:has(.sp-busy.sp-reading) .ss-reading { display:flex; flex-direction:column; justify-content:center }
+  .ss-reading .ss-drop { flex:1 }
+  #landing:not(:has(.icon-mode)) .ss-drop { min-height:clamp(112px,20dvh,210px) }
+  #landing .ss-drop { flex-direction:column; justify-content:center; padding:32px 7px 32px 30px }
+  .ss-drop-actions { gap:8px }
+  #ss-shell .ss-btn { gap:4px; padding:0 8px 0 18px; font-size:15px; letter-spacing:.06em }
+  #ss-samples button.ss-sample { flex-direction:column; gap:9px; justify-content:flex-start; text-align:center; font-size:17px }
+  #ss-samples button.ss-sample::before { width:clamp(96px,14dvh,124px); height:clamp(123px,18dvh,160px) }
+  #ss-shell .ss-privacy { font-size:15px }
+  #score-file .download-link { width:82px; height:106px }
+  #score-file tr.file { width:82px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #ss-shell #landing button, #ss-shell #landing button::before { transition:none }
+  .ss-reading::after { animation:none; background-position:0 0 }
+}
+""".replace("$static", static_url("").rstrip("/"))
+CSS += "".join(f'#ss-page-{i} {{ --preview:url("/gradio_api/file={path.resolve()}") }}' for i, (path, _) in enumerate(SAMPLES))
 
-# phone cameras: the browser opens the camera app instead of the file chooser; the page stays light (the score is black on white)
 APP_JS = """
 () => {
   const light = () => { document.body.classList.remove('dark'); document.documentElement.classList.remove('dark'); };
@@ -480,7 +575,46 @@ MOUNT_JS = """
 (async () => {
   const m = await import(%(player)r);
   const root = element.querySelector('#score-player-root');
-  (element.closest('#player-host') || element).append(root);
+  const host = element.closest('#player-host') || element;
+  const pocket = element.querySelector('.ss-reading');
+  host.append(pocket, root);
+  const pages = document.getElementById('score-file');
+  const names = %(samples)s;
+  const photo = pocket.querySelector('img');
+  const preview = () => {
+    const links = pages.querySelectorAll('.file a[download]');
+    const clear = pages.querySelector('button.icon-button[aria-label="Clear"]');
+    if (clear) clear.title = links.length > 1 ? 'Clear all' : 'Remove page';
+    for (const [i, a] of links.entries()) {
+      a.dataset.format = a.download.split('.').pop().slice(0, 5).toUpperCase();
+      a.setAttribute('aria-label', 'Download page ' + (i + 1) + ', ' + a.download);
+      a.title = a.download;
+      a.closest('tr')?.querySelector('.label-clear-button')?.setAttribute('aria-label', 'Remove page ' + (i + 1));
+      if (a.dataset.preview === a.href) continue;
+      a.dataset.preview = a.href;
+      a.querySelector('img')?.remove();
+      if (a.origin !== location.origin || !/\\.(png|jpe?g|webp|tiff?)$/i.test(a.download)) continue;
+      const thumb = new Image();
+      thumb.alt = '';
+      thumb.onerror = () => thumb.remove();
+      thumb.src = a.href;
+      a.append(thumb);
+    }
+    const link = links[0];
+    const file = link?.download || '';
+    const name = Object.hasOwn(names, file) ? names[file] : file.replace(/\\.[^.]+$/, '');
+    root.dataset.title = name;
+    if (photo.src === link?.href) return;
+    photo.hidden = true;
+    photo.removeAttribute('src');
+    if (/\\.(jpe?g|png|webp|tiff?)$/i.test(file) && link.origin === location.origin) {
+      photo.alt = name;
+      photo.src = link.href;
+    }
+  };
+  photo.onload = () => { photo.hidden = false; };
+  new MutationObserver(preview).observe(pages, { childList:true, subtree:true, attributes:true, attributeFilter:['href'] });
+  preview();
   const state = (s) => { const sh = document.getElementById('ss-shell'); sh?.classList.toggle('ss-score', !!s.active); sh?.classList.toggle('ss-has-score', !!s.has); };
   window.__sp = m.mount(root, { open: true, onState: state });
   if (window.__spPending) { window.__sp.handleMessage(window.__spPending); window.__spPending = null; }
@@ -495,7 +629,7 @@ FAILED_JS = """() => { window.__sp?.scanFailed(); }"""
 
 
 def head_html() -> str:
-    return f'<meta name="theme-color" content="#ffffff"><link rel="stylesheet" href="{static_url("player.css")}">'
+    return f'<meta name="theme-color" content="#b88d58"><link rel="stylesheet" href="{static_url("player.css")}">'
 
 
 def launch_kwargs() -> dict:
@@ -511,11 +645,13 @@ def build() -> gr.Blocks:
         with gr.Column(elem_id="ss-shell"):
             header = gr.HTML(HEADER_HTML, js_on_load=HEADER_JS, elem_id="ss-header", padding=False)
             with gr.Column(elem_id="landing"):
-                gr.HTML(HERO_HTML, js_on_load=HERO_JS, padding=False)
-                f = gr.File(label="Your pages", elem_id="score-file", file_count="multiple",
-                            file_types=[".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"])
+                gr.HTML(HERO_HTML, padding=False)
+                with gr.Column(elem_id="ss-pocket"):
+                    gr.HTML(POCKET_HTML, js_on_load=POCKET_JS, elem_id="ss-sleeve", padding=False)
+                    f = gr.File(label="Pages", elem_id="score-file", file_count="multiple",
+                                file_types=[".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"])
                 cam = gr.UploadButton("Take photo", file_types=["image"], elem_id="camera-btn", variant="secondary")
-                go = gr.Button("Read score", variant="primary", elem_id="go-btn")
+                go = gr.Button("Read", variant="primary", elem_id="go-btn")
                 # recognition engine and second-reading choices are for operators, not singers: fixed, but part of the API
                 here = [n for n in omr.BACKENDS if omr.get_backend(n).available()[0]] or [omr.DEFAULT_BACKEND]
                 backend = gr.Dropdown(here, value=omr.DEFAULT_BACKEND, visible=False)
@@ -523,14 +659,17 @@ def build() -> gr.Blocks:
                 samples = []
                 if SAMPLES:
                     with gr.Column(elem_id="ss-samples"):
-                        gr.HTML('<p class="ss-label">Try a sample</p>', padding=False)
-                        samples = [(gr.Button(title, elem_classes=["ss-sample"], variant="secondary"), path) for path, title in SAMPLES]
-                with gr.Accordion("Layout and lyrics", open=False, elem_id="ss-options"):
+                        samples = [(gr.Button(title, elem_classes=["ss-sample"], elem_id=f"ss-page-{i}", variant="secondary"), path)
+                                   for i, (path, title) in enumerate(SAMPLES)]
+                with gr.Accordion("Options", open=False, elem_id="ss-options"):
                     layout_dd = gr.Dropdown(list(LAYOUTS), value="Detect automatically", label="Layout")
                     use_lyrics = gr.Checkbox(True, label="Read lyrics")
                     lang = gr.Dropdown(list(LANGS), value="German + English + French", label="Lyric language")
-                gr.HTML(FOOT_HTML.replace("{privacy}", privacy_text()), js_on_load=FOOT_JS, padding=False)
-            gr.HTML(html_template='<div id="score-player-root"></div>', js_on_load=MOUNT_JS % {"player": static_url("player.js")},
+                location = "Read locally" if where_running() == "local" else "Server upload"
+                gr.HTML(FOOT_HTML.replace("{privacy}", privacy_text()).replace("{location}", location), js_on_load=FOOT_JS, padding=False)
+            gr.HTML(html_template='<div class="ss-reading"><div class="ss-drop"><img hidden alt=""></div><p role="status">Reading…</p></div>'
+                                  '<div id="score-player-root"></div>',
+                    js_on_load=MOUNT_JS % {"player": static_url("player.js"), "samples": json.dumps({p.name: t for p, t in SAMPLES})},
                     elem_id="player-host", padding=False)
         msg = gr.Textbox(visible=False, elem_id="player-msg")
         timer = gr.Timer(2.0, active=False)
