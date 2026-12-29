@@ -118,7 +118,7 @@ def test_tempo_changes_the_running_sequence_without_a_server(choir):
         rates[pct] = (q1 - q0) / ((t1 - t0) / 1000)
     assert rates[100] == pytest.approx(3.0, rel=0.08)      # 180 quarter notes per minute
     assert rates[50] == pytest.approx(1.5, rel=0.08)
-    assert choir.inner_text(".sp-tempo-pct") == "0.5×" and "45" in choir.inner_text(".sp-tempo-out")
+    assert "50%" in choir.inner_text(".sp-tempo-out")
 
 
 def test_solo_mute_and_loud_preset_are_applied_at_once(choir):
@@ -161,7 +161,7 @@ def test_loop_stays_in_the_selected_bars_and_survives_balance_changes(choir):
     choir.evaluate("scorePlayer.countIn = false")
     choir.fill(".sp-loop input[aria-label='Loop from bar']", "3")
     choir.fill(".sp-loop input[aria-label='Loop to bar']", "4")
-    choir.click(".sp-loop-on")
+    choir.check(".sp-loop > label input")
     wait_for(choir, "scorePlayer.debug().loop.on")
     start, end = choir.evaluate("[scorePlayer.measures[2].q, scorePlayer.measures[3].qEnd]")
     choir.evaluate("scorePlayer.play()")
@@ -181,16 +181,49 @@ def test_loop_stays_in_the_selected_bars_and_survives_balance_changes(choir):
     assert choir.locator(".sp-loopbox").count() == 2
 
 
+def test_counted_loop_starts_on_the_first_beat(choir):
+    choir.fill(".sp-tempo input", "70")
+    choir.evaluate("scorePlayer._setLoop({on:true, a:9, b:12})")
+    start = choir.evaluate("scorePlayer.measures[8].q")
+    choir.click(".sp-play")
+    wait_for(choir, "scorePlayer.counting")
+    wait_for(choir, "!scorePlayer.counting && scorePlayer.audio.rms() > 0.005")
+    assert dbg(choir)["q"] == pytest.approx(start, abs=0.4)
+
+
+def test_loop_downbeats_across_tempo_changes(choir):
+    tempos = [70, 110, 140, 180]
+    choir.evaluate("""async tempos => {
+        const p = scorePlayer, d = new DOMParser().parseFromString(p.xml, 'application/xml');
+        const bars = d.querySelectorAll('part')[0].querySelectorAll('measure');
+        tempos.forEach((bpm, i) => {
+            const sound = d.createElement('sound');
+            sound.setAttribute('tempo', bpm);
+            bars[2*i].querySelector('note').before(sound);
+        });
+        await p.update(new XMLSerializer().serializeToString(d));
+        p.countIn = false;
+    }""", tempos)
+    assert choir.evaluate("scorePlayer.tempoMap.map(m => Math.round(m.bpm))") == tempos
+    for bar in (2, 4, 6, 8):
+        choir.evaluate("bar => scorePlayer._setLoop({on:true, a:bar, b:bar+1})", bar)
+        start = choir.evaluate("bar => scorePlayer.measures[bar-1].q", bar)
+        choir.click(".sp-play")
+        wait_for(choir, "scorePlayer.playing && scorePlayer.audio.rms() > 0.005")
+        assert dbg(choir)["q"] == pytest.approx(start, abs=0.4)
+        choir.click(".sp-play")
+
+
 def test_pick_bars_on_the_score_sets_the_loop(choir):
     choir.click(".sp-select")
-    assert "first bar" in choir.inner_text(".sp-toast")            # the instruction is next to the score, not at the top of the page
+    assert "First bar" == choir.inner_text(".sp-toast")            # the instruction is next to the score, not at the top of the page
     choir.wait_for_timeout(900)                                     # the page scrolls the score into view
     click_bar(choir, 2)
-    assert "last bar" in choir.inner_text(".sp-toast")
+    assert "Last bar" == choir.inner_text(".sp-toast")
     click_bar(choir, 3)
     wait_for(choir, "scorePlayer.debug().loop.on")
     assert dbg(choir)["loop"] == {"on": True, "a": 2, "b": 3}
-    assert "2–3" in choir.inner_text(".sp-toast") and choir.get_attribute(".sp-select", "aria-pressed") == "false"
+    assert "Bars 2–3" == choir.inner_text(".sp-toast") and choir.inner_text(".sp-select") == "Mark bars"
 
 
 def test_click_on_a_bar_seeks(choir):
@@ -315,7 +348,7 @@ def test_phone_reads_my_part_and_switches_to_the_full_score(browser, server):
     p.tap(".sp-full")
     wait_for(p, "scorePlayer.debug().view === 'full'")
     assert set(staves_per_system(p)) == {4} and p.get_attribute(".sp-full", "aria-pressed") == "true"
-    alto = p.evaluate("[...document.querySelectorAll('.sp-score g.staff:not(.sp-dim)')].map((g) => g.getAttribute('data-n'))")
+    alto = p.evaluate("[...document.querySelectorAll('.sp-score g.staff:not(.sp-other)')].map((g) => g.getAttribute('data-n'))")
     assert set(alto) == {"2"}                                     # the full score with my part in front
     assert p.evaluate("JSON.parse(localStorage.getItem('scorescan.player')).view") == "full"
     p.tap(".sp-full")
@@ -340,17 +373,37 @@ def test_part_view_follows_playback(browser, server):
 
 def test_desktop_full_score_puts_my_part_in_front(choir):
     d = dbg(choir)
-    assert d["view"] == "full" and choir.locator(".sp-more").is_visible() and choir.locator(".sp-morebtn").is_visible()
-    lit = lambda: set(choir.evaluate("[...document.querySelectorAll('.sp-score g.staff:not(.sp-dim)')].map((g) => g.getAttribute('data-n'))"))
+    assert d["view"] == "full" and choir.locator(".sp-more").is_visible() and choir.locator(".sp-morebtn").is_hidden()
+    lit = lambda: set(choir.evaluate("[...document.querySelectorAll('.sp-score g.staff:not(.sp-other)')].map((g) => g.getAttribute('data-n'))"))
     assert lit() == {"1"}
     choir.click(".sp-voice[data-part=Tenor]")
     assert lit() == {"3"} and dbg(choir)["view"] == "full"
-    slurs = choir.evaluate("[...document.querySelectorAll('.sp-score g.slur')].map((g) => g.classList.contains('sp-dim'))")
+    slurs = choir.evaluate("[...document.querySelectorAll('.sp-score g.slur')].map((g) => g.classList.contains('sp-other'))")
     assert slurs and not all(slurs) and any(slurs)                 # slurs follow the staff they start on
     choir.click(".sp-full")
     wait_for(choir, "scorePlayer.debug().view === 'part'")
     assert set(staves_per_system(choir)) == {1}
     assert choir.evaluate(CLIPPED_JS, CONTROLS) == []
+
+
+def test_full_score_ink_follows_the_live_mix(choir):
+    def ink(expected):
+        choir.wait_for_function("""levels => {
+            const staves = [...document.querySelectorAll(".sp-score g.staff")];
+            return staves.length > 0 && staves.every(g =>
+                Math.abs(+getComputedStyle(g).opacity - levels[+g.dataset.n - 1]) < .005);
+        }""", arg=expected, timeout=3000)
+
+    choir.click(".sp-voice[data-part=Alto]")
+    for preset, levels in [("equal", [1, 1, 1, 1]), ("loud", [.45, 1, .45, .45]),
+                           ("only", [.12, 1, .12, .12]), ("without", [1, .12, 1, 1])]:
+        choir.click(f".sp-hear [data-preset={preset}]")
+        ink(levels)
+    choir.click(".sp-hear [data-preset=equal]")
+    choir.click(".sp-part[data-part=Tenor] .sp-mute")
+    ink([1, 1, .12, 1])
+    choir.click(".sp-part[data-part=Bass] .sp-solo")
+    ink([.12, .12, .12, 1])
 
 
 def test_open_local_file_does_not_need_the_server(browser, server, tmp_path):
@@ -373,7 +426,6 @@ def test_score_renders_and_downloads_work_when_audio_worklet_fails(browser, serv
     assert p.locator(".sp-dl-xml").is_enabled() and p.locator(".sp-dl-mid").is_enabled()
     assert p.locator(".sp-play").is_disabled() and p.locator(".sp-dl-mp3").is_disabled()
     p.keyboard.press("Space")
-    p.click(".sp-morebtn")                                          # the practice column opens from the bottom bar
     with p.expect_download() as d:
         p.click(".sp-dl-xml")
     assert b"<score-partwise" in Path(d.value.path()).read_bytes()
@@ -393,7 +445,7 @@ def test_transpose_sound_mode_starting_cue_and_metronome(choir):
     choir.click(".sp-tr-up")
     choir.click(".sp-tr-up")
     wait_for(choir, "scorePlayer.debug().transpose === 2")
-    assert choir.inner_text(".sp-tr-out") == "+2"
+    assert "+2 st" in choir.inner_text(".sp-tr-out")
     choir.click(".sp-cue")
     cue2 = dbg(choir)["lastCue"]
     assert cue2["pitch"] == cue0["pitch"] + 2
@@ -406,12 +458,11 @@ def test_transpose_sound_mode_starting_cue_and_metronome(choir):
     wait_for(choir, "scorePlayer.debug().soundMode === 'all-piano'")
     assert all(x["program"] == 0 for x in dbg(choir)["parts"])
 
-    choir.click(".sp-countin")
-    assert choir.get_attribute(".sp-countin", "aria-pressed") == "false"
+    choir.locator(".sp-practice input[type=checkbox]").nth(1).uncheck()
     with choir.expect_download() as d0:
         choir.click(".sp-dl-mid")
     tracks_before = struct.unpack(">H", Path(d0.value.path()).read_bytes()[10:12])[0]
-    choir.click(".sp-metro")
+    choir.locator(".sp-practice input[type=checkbox]").nth(2).check()
     wait_for(choir, "scorePlayer.debug().metronome === true")
     with choir.expect_download() as d1:
         choir.click(".sp-dl-mid")
@@ -422,7 +473,7 @@ def test_transpose_sound_mode_starting_cue_and_metronome(choir):
 def test_share_link_roundtrip_and_all_parts_zip(choir, browser, server):
     import zipfile
 
-    choir.evaluate("scorePlayer.copyShareLink()")
+    choir.click(".sp-share")
     wait_for(choir, "!!scorePlayer.debug().lastShareUrl")
     share_url = dbg(choir)["lastShareUrl"]
     assert "#score=" in share_url
@@ -606,7 +657,8 @@ def test_a_share_link_carries_no_access_token_and_opens_the_share_sheet_within_t
     p.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('framed', 'NotAllowedError')); }")
     shown = []
     p.on("dialog", lambda d: (shown.append(d.default_value), d.dismiss()))
-    p.evaluate("scorePlayer.copyShareLink()")
+    p.click(".sp-morebtn")
+    p.click(".sp-share")
     for _ in range(50):
         if shown:
             break

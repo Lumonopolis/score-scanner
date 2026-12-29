@@ -20,9 +20,22 @@
    "contains": "Practice your part"
   },
   {
+   "do": "tap",
+   "selector": ".ss-privacy summary"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#privacy",
+   "visible": true
+  },
+  {
    "do": "expect_text",
    "selector": "#privacy",
    "contains": "within 35 minutes"
+  },
+  {
+   "do": "tap",
+   "selector": ".ss-privacy summary"
   },
   {
    "do": "expect_text",
@@ -228,7 +241,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-tempo-pct",
-   "contains": "0.9×"
+   "contains": "90%"
   },
   {
    "do": "screenshot",
@@ -254,7 +267,7 @@
   },
   {
    "do": "eval",
-   "js": "[...document.querySelectorAll('.sp-score g.system')].every((s) => new Set([...s.querySelectorAll('g.staff')].map((g) => g.getAttribute('data-n'))).size === 4) && [...document.querySelectorAll('.sp-score g.staff:not(.sp-dim)')].map((g) => g.getAttribute('data-n')).every((n) => n === '2')",
+   "js": "[...document.querySelectorAll('.sp-score g.system')].every((s) => new Set([...s.querySelectorAll('g.staff')].map((g) => g.getAttribute('data-n'))).size === 4) && [...document.querySelectorAll('.sp-score g.staff:not(.sp-other)')].map((g) => g.getAttribute('data-n')).every((n) => n === '2')",
    "equals": true
   },
   {

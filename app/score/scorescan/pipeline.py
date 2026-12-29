@@ -81,7 +81,8 @@ def _ocr_all(rd) -> None:
     """Read every lyric strip of a page reader into its cache, ``OCR_WORKERS`` tesseract processes at a time (a strip
     costs ~0.4 s, mostly the process); ``attach_lyrics`` then finds the lines there."""
     rd.extend = False  # the gate's second-stage readings come after the page is shown (finish_lyrics)
-    jobs = [(si, slot) for si in range(len(rd.systems)) for slot in range(len(rd.systems[si]))]
+    incomplete = getattr(rd, "incomplete_systems", set())
+    jobs = [(si, slot) for si in range(len(rd.systems)) if si not in incomplete for slot in range(len(rd.systems[si]))]
     with ThreadPoolExecutor(max_workers=OCR_WORKERS) as pool:
         for f in [pool.submit(rd.candidates, si, slot) for si, slot in jobs]:
             f.result()
@@ -721,7 +722,7 @@ class _State:
         if readers[0] is not None:
             rd0 = readers[0]
             with stage("margin_names"):
-                ev.labels, ev.raw_labels = names_mod.read_labels(rd0.page, rd0.systems[0])
+                ev.labels, ev.raw_labels = names_mod.read_labels(rd0.page, rd0.first_complete_system())
             if self.read_lyrics:
                 with stage("lyrics_ocr"):
                     for slot in range(staves_total):

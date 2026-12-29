@@ -19,9 +19,22 @@
    "contains": "Practice your part"
   },
   {
+   "do": "click",
+   "selector": ".ss-privacy summary"
+  },
+  {
+   "do": "expect_visible",
+   "selector": "#privacy",
+   "visible": true
+  },
+  {
    "do": "expect_text",
    "selector": "#privacy",
    "contains": "within 35 minutes"
+  },
+  {
+   "do": "click",
+   "selector": ".ss-privacy summary"
   },
   {
    "do": "expect_text",
@@ -226,7 +239,7 @@
   {
    "do": "expect_text",
    "selector": ".sp-tempo-pct",
-   "contains": "0.9×"
+   "contains": "90%"
   },
   {
    "do": "screenshot",
@@ -267,10 +280,6 @@
    "selector": ".sp-full"
   },
   {
-   "do": "tap",
-   "selector": ".sp-morebtn"
-  },
-  {
    "do": "expect_visible",
    "selector": ".sp-more",
    "visible": true
@@ -278,7 +287,7 @@
   {
    "do": "expect_visible",
    "selector": ".sp-morebtn",
-   "visible": true
+   "visible": false
   },
   {
    "do": "expect_min_size",

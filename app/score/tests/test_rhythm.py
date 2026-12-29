@@ -130,6 +130,79 @@ def test_bar_length_check_accepts_implicit_bars_only():
     assert mx.measure_length_problems(root2)["measures_wrong"] == 1  # an unexplained short bar is still reported
 
 
+def _mark_trailing_rests_hidden(root: etree._Element) -> None:
+    """Mark every rest in ``root`` with ``print-object="no"``, matching copista's synthetic bar-fill rests."""
+    for n in root.findall(".//note"):
+        if n.find("rest") is not None:
+            n.set("print-object", "no")
+
+
+def test_hymnal_hidden_padding_rests_trimmed_across_all_line_pickups():
+    """Closed-score 6/8 hymnal where every voice is chord-stemmed and copista pads every pickup/split bar with
+    ``print-object="no"`` rests: all pickup and closing bars trim cleanly with zero audible gaps."""
+    from scorescan import musicxml as mx
+    # 6/8 with D=2 -> 1 eighth = 1 div, full bar = 6 divs; 2-line hymn: [1, 6, 5] + [1, 6, 5]
+    pickup = [[("F", 1), (None, 5)], [("B", 1), (None, 5)]]
+    full = [[("C", 2), ("D", 1), ("E", 2), ("F", 1)], [("A", 2), ("B", 1), ("C", 2), ("D", 1)]]
+    close_padded = [[("G", 3), ("G", 2), (None, 1)], [("C", 3), ("C", 2), (None, 1)]]
+    close_final = [[("G", 3), ("G", 2)], [("C", 3), ("C", 2)]]
+    root = raw_xml([pickup, full, close_padded, pickup, full, close_final], beats=6, beat_type=8)
+    _mark_trailing_rests_hidden(root)
+    rep = rhythm.fix_short_bars(root)
+    assert [t["measure"] for t in rep.trimmed] == ["1", "3", "4"]
+    assert rep.implicit == ["1", "3", "4", "6"]
+    assert rep.unexplained == []
+    assert mx.measure_length_problems(root)["measures_wrong"] == 0
+    for idx in (0, 2, 3, 5):
+        assert not has_rest(root.find("part").findall("measure")[idx])
+    ivs = audiocheck.xml_note_intervals(etree.tostring(root))[0]
+    gaps = [b - a for (_, a), (b, _) in zip(ivs, ivs[1:]) if b - a > 0.05]
+    assert gaps == []
+
+
+def test_printed_rests_in_every_voice_not_trimmed_even_with_complement():
+    """Real printed rests (no ``print-object="no"``) in every voice are never mistaken for pickup padding."""
+    m1 = [[("G", Q), (None, 3 * Q)], [("E", Q), (None, 3 * Q)]]
+    full = [[("C", Q)] * 4, [("E", Q)] * 4]
+    last = [[("C", 3 * Q)], [("E", 3 * Q)]]
+    root = raw_xml([m1, full, last])
+    rep = rhythm.fix_short_bars(root)
+    assert not rep.trimmed
+    assert "1" not in rep.implicit
+    assert has_rest(root.find("part").findall("measure")[0])
+
+
+def test_hidden_padding_rest_without_complement_is_not_trimmed():
+    """An interior bar padded with ``print-object="no"`` (e.g., a missed note) without a complement stays untouched."""
+    full = [[("C", Q)] * 4, [("E", Q)] * 4]
+    short = [[("C", 2 * Q), (None, 2 * Q)], [("E", 2 * Q), (None, 2 * Q)]]
+    root = raw_xml([full, short, full])
+    _mark_trailing_rests_hidden(root)
+    rep = rhythm.fix_short_bars(root)
+    assert not rep.trimmed and rep.unexplained == ["2"]
+    assert root.find("part").findall("measure")[1].get("implicit") is None
+
+
+def test_multi_hymn_page_double_bar_pairs_second_hymn_pickup_with_its_closing_bar():
+    """A page holding the end of Hymn 1 (ending in a double bar) followed by Hymn 2 (opening pickup + closing bar)
+    pairs Hymn 2's opening pickup with its own closing bar."""
+    full = [[("C", 2), ("D", 1), ("E", 2), ("F", 1)], [("A", 2), ("B", 1), ("C", 2), ("D", 1)]]
+    pickup = [[("F", 1), (None, 5)], [("B", 1), (None, 5)]]
+    close_final = [[("G", 3), ("G", 2)], [("C", 3), ("C", 2)]]
+    root = raw_xml([full, full, pickup, full, close_final], beats=6, beat_type=8)
+    _mark_trailing_rests_hidden(root)
+    ms = root.find("part").findall("measure")
+    bl = etree.SubElement(ms[1], "barline", location="right")
+    etree.SubElement(bl, "bar-style").text = "light-light"
+    bl2 = etree.SubElement(ms[4], "barline", location="right")
+    etree.SubElement(bl2, "bar-style").text = "light-heavy"
+    rep = rhythm.fix_short_bars(root)
+    assert [t["measure"] for t in rep.trimmed] == ["3"]
+    assert rep.implicit == ["3", "5"]
+    assert rep.unexplained == []
+    assert not has_rest(ms[2])
+
+
 # ---- repair of wrong bar sums ----------------------------------------------------------------------------------
 
 
@@ -200,6 +273,7 @@ def test_stream_sum_problems_lists_bad_streams():
 def two_bar_score_with_rest(beats=4):
     """Soprano: bar 1 sounds, bar 2 is a whole-bar rest, bar 3 sounds. 120 bpm."""
     root = raw_xml([[[("C", Q)] * 4], [[(None, 4 * Q)]], [[("D", Q)] * 4]])
+    root.find(".//part-name").text = "Soprano"
     a = root.find("part/measure/attributes")
     d = etree.SubElement(root.find("part/measure"), "direction")
     etree.SubElement(d, "sound", tempo="120")

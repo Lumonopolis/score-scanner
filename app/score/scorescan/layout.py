@@ -310,6 +310,24 @@ def group_systems(staves: list[Staff], per_system: int) -> list[list[Staff]]:
     return [staves[i:i + per_system] for i in range(0, len(staves), per_system)]
 
 
+def group_page_systems(page: Page, per_system: int) -> tuple[list[list[Staff]], set[int]]:
+    """Group ``page.staves`` into systems of ``per_system`` staves, tolerating a missed or tacet staff when
+    the page's drawn system lines (``joined_groups``) isolate the complete systems cleanly.
+
+    Returns ``(systems, incomplete)`` where ``incomplete`` holds indices of systems with fewer than ``per_system``
+    staves. Raises ``LayoutError`` if no complete system is identified or any drawn group exceeds ``per_system``.
+    """
+    if per_system < 1:
+        raise LayoutError(f"{len(page.staves)} staves detected on the page; the score has {per_system} staves per system")
+    if len(page.staves) % per_system == 0:
+        return group_systems(page.staves, per_system), set()
+    groups = joined_groups(page)
+    complete = [i for i, g in enumerate(groups) if len(g) == per_system]
+    if not complete or any(len(g) > per_system for g in groups):
+        raise LayoutError(f"{len(page.staves)} staves detected on the page; the score has {per_system} staves per system")
+    return groups, {i for i, g in enumerate(groups) if len(g) != per_system}
+
+
 def barlines(binary: np.ndarray, system: list[Staff]) -> list[float]:
     """x positions of measure boundaries in a system: the left edge, each barline, the right edge.
 
@@ -453,7 +471,7 @@ def add_missing_barlines(binary: np.ndarray, systems: list[list[Staff]], bars: l
     totals to agree before using the result."""
     cands = []
     for si, (system, b) in enumerate(zip(systems, bars)):
-        staves = [system[k] for k in slots]
+        staves = [system[k] for k in slots if k < len(system)] or list(system)
         sp = staves[0].space
         try:
             relaxed = barlines_each(binary, system, staves, notehead_test=False)
@@ -475,7 +493,7 @@ def merge_courtesy_ends(binary: np.ndarray, systems: list[list[Staff]], bars: li
     stroke (a courtesy key, time or clef change). Only for pages with more bars than the score; the caller checks totals."""
     out = [list(b) for b in bars]
     for si, (system, b) in enumerate(zip(systems, bars)):
-        staves = [system[k] for k in slots]
+        staves = [system[k] for k in slots if k < len(system)] or list(system)
         sp = staves[0].space
         if len(b) >= 3 and b[-1] - b[-2] <= 12 * sp and all(_coverage_near(binary, st, b[-1] - 0.2 * sp, 0.3 * sp) < 0.5 for st in staves):
             out[si] = b[:-2] + [b[-1]]

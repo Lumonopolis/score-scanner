@@ -3,7 +3,7 @@
 | Component | Licence | How it is used |
 |---|---|---|
 | **FluidR3_GM.sf2** (Frank Wen, 2000-2008; Debian package `fluid-soundfont-gm` 3.1-5.3, 148 MB) | **MIT**, per the author's README: "I hereby release Fluid under the MIT license" (full text below) | General MIDI soundfont for all rehearsal tracks. **Not committed** (size); installed with `apt install fluid-soundfont-gm` or fetched into `soundfonts/` and named in `SCORESCAN_SOUNDFONT`. |
-| **choir-piano.sf3** (`static/score_player/vendor`) | derived from FluidR3_GM: three presets (Acoustic Grand, Voice Oohs, Woodblock), Ogg-Vorbis compressed, 1.4 MB; MIT, same notice | Browser playback (synthesised by spessasynth, Apache-2.0). Rebuild: `tools/player_assets/build.sh`. Other browser libraries: `static/score_player/vendor/LICENSES.md` |
+| **choir-piano.sf3** & **instruments.sf3** (`static/score_player/vendor`) | derived from FluidR3_GM (Ogg-Vorbis Q=5): core `choir-piano.sf3` (1.41 MB: Acoustic Grand, Voice Oohs, Woodblock, Standard drum Hi/Lo Woodblock 76–77) + lazy-loaded `instruments.sf3` (2.64 MB: Violin, Viola, Cello, Contrabass, Trumpet, Oboe, Clarinet, Flute); MIT, same notice | Browser playback (synthesised by spessasynth, Apache-2.0). Rebuild: `tools/player_assets/build.sh`. Other browser libraries: `static/score_player/vendor/LICENSES.md` |
 | FluidSynth | LGPL-2.1+ | Called as a separate command-line process (`fluidsynth -F`), not linked. |
 | ffmpeg / libmp3lame | LGPL-2.1+ / LGPL | Separate process, MIDI-rendered WAV to MP3. |
 | Verovio (JS toolkit in the browser; the Python wheel is no longer used by the app) | LGPL-3.0 | Score rendering, MIDI and time map. |

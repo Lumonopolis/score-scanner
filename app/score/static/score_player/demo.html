@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Score player</title><link rel="stylesheet" href="player.css">
-<style>body{margin:0;padding:12px;background:#fff;font-family:system-ui}.bar{margin:0 0 10px}</style></head>
+<style>body{margin:0;background:#b88d58 url(wood.jpg) center / cover fixed;font:16px EBG,serif}.bar{position:absolute;right:400px;top:6px;z-index:2;background:#f4eede;padding:5px 10px}.bar input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}@media(max-width:1099px){.bar{position:relative;right:auto;top:auto}}</style></head>
 <body>
-<div class="bar"><label>Open a MusicXML file (stays in your browser): <input id="file" type="file" accept=".musicxml,.xml"></label></div>
+<div class="bar"><label>Open a MusicXML file (stays in your browser) <input id="file" type="file" accept=".musicxml,.xml"></label></div>
 <div id="player"></div>
 <script type="module">
   import { mount } from "./player.js";

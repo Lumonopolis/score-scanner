@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import musicxml as mx
+from . import choir, musicxml as mx
 
 
 @dataclass
@@ -82,21 +82,34 @@ def assess(pages: list, cross: dict | None = None, lyric_reports: list | None = 
         if len(set(st["measures_per_part"])) > 1:
             c.messages.append(f"The parts have different numbers of bars {st['measures_per_part']}.")
             score += 2
+    has_lyrics = joined_root is not None and joined_root.find(".//lyric") is not None
+    instrumental = (lay is not None and lay.kind == "generic" and len(lay.staves) == 1
+                    and not any(v.name == "Voice" or choir.parse_label(v.name) for v in lay.voices)
+                    and not has_lyrics and not any(r["report"].get("lines_read") for r in lyric_reports or []))
     overflow_total, overflow_pages = 0, []
     for r in lyric_reports or []:
         pg = r["page"]
         rep = r["report"]
-        c.checks.append(f"page {pg}: the bar lines in the picture were counted against the bars that were read")
         if rep["status"] == "skipped":
-            c.messages.append(f"Page {pg}: the words could not be matched to the notes, so none were added.")
-            c.checks.append(f"page {pg}: words not added ({rep['reason']})")
+            if instrumental:
+                c.checks.append(f"page {pg}: {rep['reason']}")
+            else:
+                c.messages.append(f"Page {pg}: the words could not be matched to the notes, so none were added.")
+                c.checks.append(f"page {pg}: words not added ({rep['reason']})")
             if rep["image_measures"] and rep["image_measures"] != rep["xml_measures"]:
-                score += 1  # layout analysis may be the faulty side; mild penalty
+                if instrumental:
+                    c.messages.append(f"Page {pg}: the picture and the score have different numbers of bars "
+                                      f"({rep['image_measures']} and {rep['xml_measures']}).")
+                score += 1
         else:
+            c.checks.append(f"page {pg}: the bar lines in the picture were counted against the bars that were read")
+            inc = rep.get("incomplete_systems") or []
+            if inc:
+                c.checks.append(f"page {pg}: {len(inc)} system(s) had a missed staff in page layout; words matched on the remaining complete systems")
             if rep["overflow"]:
                 overflow_total += rep["overflow"]
                 overflow_pages.append((pg, rep["measures_overflow"]))
-            if rep["syllables_attached"] == 0:
+            if not instrumental and rep["syllables_attached"] == 0:
                 c.messages.append(f"Page {pg}: no words were found under the voice staff (an instrumental page, or "
                                   "print too faint to read).")
     if overflow_total:
@@ -139,7 +152,7 @@ def assess(pages: list, cross: dict | None = None, lyric_reports: list | None = 
             if empty:
                 names = {sp.get("id"): (sp.findtext("part-name") or sp.get("id")) for sp in joined_root.findall("part-list/score-part")}
                 c.messages.append("No words were added to: " + ", ".join(names.get(e, e) for e in empty) + ".")
-    if lyrics_requested and joined_root is not None and not joined_root.findall(".//lyric"):
+    if lyrics_requested and joined_root is not None and not has_lyrics and not instrumental:
         c.messages.append("No words were read from the page; add them in your editor if the piece is sung.")
     named = bool(overflow_total or hid > 0 or (doubts and (doubts.bars or doubts.omitted)))
     c.level = "good" if score == 0 else "caution" if score <= 3 else "low"

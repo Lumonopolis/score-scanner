@@ -95,7 +95,7 @@ def collect(page_roots: list, lyric_reports: list, repairs: list, joined, page_i
             k = number_to_pos[pg].get(str(number))
             if k:
                 d.add(offset[pg] + k, "lyrics")
-        for h in rep.get("hidden_reasons") or []:
+        for h in list(rep.get("hidden_reasons") or []) + list(rep.get("incomplete_systems") or []):
             if h.get("first_measure") is None:
                 continue
             first = offset[pg] + h["first_measure"] + 1

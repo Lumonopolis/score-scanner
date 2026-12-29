@@ -201,7 +201,10 @@ def roles_of(lay) -> dict[int, str]:
 def printed_octave_signs(reader, slot: int) -> bool | None:
     """The image's answer for the staff at ``slot``: the majority over the systems of the page (None: nowhere decidable)."""
     votes = []
-    for system in reader.systems:
+    incomplete = getattr(reader, "incomplete_systems", set())
+    for si, system in enumerate(reader.systems):
+        if si in incomplete:
+            continue
         if slot < len(system):
             st = system[slot]
             v = octave_sign(reader.page.binary, st.top, st.bottom, st.x0)
@@ -361,7 +364,10 @@ def printed_glyph(reader, slot: int) -> tuple[str, float, float] | None:
     """The image's clef at ``slot``: (name, mean correlation, mean margin to the runner-up) of the winning name over the systems of the
     page (None when no system shows a clef-sized glyph there)."""
     votes: dict[str, list] = {}
-    for system in reader.systems:
+    incomplete = getattr(reader, "incomplete_systems", set())
+    for si, system in enumerate(reader.systems):
+        if si in incomplete:
+            continue
         if slot < len(system):
             st = system[slot]
             name, sc, sc2 = glyph_clef(reader.page.binary, st.top, st.bottom, st.x0)

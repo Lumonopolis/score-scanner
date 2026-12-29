@@ -61,9 +61,6 @@ def test_the_app_fills_the_visible_screen_inside_a_space_page(pages, size):
         f.wait_for_timeout(800)
         bar = f.evaluate("(() => { const r = document.querySelector('.sp-bar').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; })()")
         assert abs(header + bar["bottom"] - vh) <= 2 and bar["top"] > 0, (bar, vh)              # the bottom bar sits at the bottom of the screen
-        if size == "desktop":                                                                   # with the practice column open the score is narrower and longer
-            tap(".sp-morebtn")
-            f.wait_for_timeout(600)
         if f.evaluate("scorePlayer.view") == "part":                                            # the phone opens on one part: the full score is the long page
             tap(".sp-full")
             f.wait_for_function("scorePlayer.view === 'full'")
@@ -71,7 +68,14 @@ def test_the_app_fills_the_visible_screen_inside_a_space_page(pages, size):
 
         if size == "phone":
             cdp = page.context.new_cdp_session(page)
-            cdp.send("Input.synthesizeScrollGesture", {"x": 195, "y": 600, "yDistance": -300, "speed": 1200, "gestureSourceType": "touch"})
+            for step in range(13):
+                cdp.send("Input.dispatchTouchEvent", {
+                    "type": "touchMove" if step else "touchStart",
+                    "touchPoints": [{"x": 195, "y": 600 - 25 * step}],
+                })
+                page.wait_for_timeout(20)
+            page.wait_for_timeout(100)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         else:
             page.mouse.move(640, 500); page.mouse.wheel(0, 300)
         f.wait_for_function("document.body.scrollTop > 100", timeout=5000)                         # a swipe or the wheel scrolls the score
