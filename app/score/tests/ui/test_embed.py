@@ -68,7 +68,14 @@ def test_the_app_fills_the_visible_screen_inside_a_space_page(pages, size):
 
         if size == "phone":
             cdp = page.context.new_cdp_session(page)
-            cdp.send("Input.synthesizeScrollGesture", {"x": 195, "y": 600, "yDistance": -300, "speed": 1200, "gestureSourceType": "touch"})
+            for step in range(13):
+                cdp.send("Input.dispatchTouchEvent", {
+                    "type": "touchMove" if step else "touchStart",
+                    "touchPoints": [{"x": 195, "y": 600 - 25 * step}],
+                })
+                page.wait_for_timeout(20)
+            page.wait_for_timeout(100)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         else:
             page.mouse.move(640, 500); page.mouse.wheel(0, 300)
         f.wait_for_function("document.body.scrollTop > 100", timeout=5000)                         # a swipe or the wheel scrolls the score

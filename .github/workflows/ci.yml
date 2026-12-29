@@ -8,6 +8,10 @@ permissions:
   contents: read
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [reader, player, flows]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -28,9 +32,15 @@ jobs:
           sudo xargs -a packages.txt apt-get install -y --no-install-recommends
           python -m pip install -r requirements.txt -r requirements-test.txt
           python -m playwright install --with-deps chromium
-      - name: Test the reader and browser player
-        run: python -m pytest -q tests
+      - name: Run tests
+        run: |
+          case "${{ matrix.suite }}" in
+            reader) python -m pytest -q -rs tests --ignore=tests/ui ;;
+            player) python -m pytest -q -rs tests/ui --ignore-glob='*flows.py' --ignore=tests/ui/test_embed.py ;;
+            flows) python -m pytest -q -rs tests/ui/test_embed.py tests/ui/test_*flows.py ;;
+          esac
       - name: Check the rehearsal media
+        if: matrix.suite == 'reader'
         working-directory: docs/showcase
         run: |
           test -s index.html && test -s poster.png
